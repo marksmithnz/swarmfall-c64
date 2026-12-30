@@ -73,6 +73,12 @@ The open borders and the message in them
   https://codebase64.net/doku.php?id=base:scrolltext_using_sprites   (by Testicle of Payday)
 
 
+DRAWING THE LASER
+-----------------
+  The laser is drawn with Jack Bresenham's line method (IBM, 1962; published 1965).
+  The code is new.
+
+
 NODS TO OTHER GAMES
 -------------------
   Taunting aliens   Wizard of Wor (Midway, 1980), which talked through a Votrax chip

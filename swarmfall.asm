@@ -100,6 +100,7 @@ DYNCHAR  = 64              ; 64 characters for falling things (the logo borrows 
 NX = 9                     ; room for aliens
 NA = NX+5                  ; ...the plane, what it drops, and a smart bomb
 NP = 8                     ; bombs + lasers in the air at once (8 at most)
+SCWAVE = 4                 ; the first wave with scuttlers in it
 NB = 2                     ; ground explosions
 
 SKY_TOP   = 0
@@ -566,9 +567,12 @@ m_common
         jsr beam
         jsr falling
         jsr blasts
+        jsr rubble
+        jsr scuttle
         jsr shooting
         jsr build_sky
         jsr build_street
+        jsr scshow
         lda in_roll
         sta rollOld
         ora in_fire
@@ -744,6 +748,9 @@ clear_objects
         dex
         bpl -
         lda #0
+        sta scS
+        sta scN
+        sta rT
         ldx #NB-1
 -       sta blT,x
         dex
@@ -1021,6 +1028,7 @@ next_wave
         adc #FIRST_WAVE-4
         sta toSpawn
         jsr isboss
+        jsr scwave
         lda t0                  ; at once: 4,5,6...
         clc
         adc #3
@@ -1392,7 +1400,9 @@ ism2    lda #2
         lda #SHOULDER
         sec
         sbc sy
-        lsr
+        bcs +
+        lda #0                  ; (he can shoot down a little, but not point)
++       lsr
         tax
         lda logtab,x
         ldx t2
@@ -1663,6 +1673,7 @@ shooting
         sta try_
 +       jsr find_target
         stx target              ; $ff = nothing under the sight
+        jsr sclook
         lda mode
         cmp #1
         bne nofire
@@ -1716,18 +1727,110 @@ shooting
         sec
         sbc sy
         bcs +
-        lda #0
+        eor #$ff                ; (downwards, at something on the street)
+        adc #1
+        lsr
+        lsr
+        bpl ++
 +       lsr
         lsr
         eor #$ff
         clc
         adc #1
-        sta trdy
+++      sta trdy
         jsr drawline
-drawend ldx target
+drawend bit scaim
         bpl +
+        jmp scshot
++       ldx target
+        bpl hitone
         jmp shoot_bomb
-+
+; ship X has been hit: one off its strength, and if that was the last, down it goes
+hitone  dec ahp,x
+        beq kill
+        lda #6
+        sta aflash,x
+        lda #5
+        jmp sfx1
+kill    cpx #SHD                ; the shield, on its parachute?
+        bne +
+        jmp caught
++       cpx beamer              ; caught while charging its gun?
+        bne +
+        lda bT
+        beq +
+        cmp #CHARGE+1
+        bcs +
+        stx bigal               ; then all that power goes up at once
+        lda #13
+        jsr sfx2
++       jsr scpod               ; (ast = 2)
+        lda #0
+        sta atim,x
+        sta aflash,x
+        lda #1
+        jsr sfx1
+        lda atype,x
+        tax
+        jmp add_score
+bigoff  lda #$ff
+        sta bigal
+bigx    rts
+bigblast                        ; the blast spreads, and takes ships near by with it
+        ldy bigal
+        bmi bigx
+        lda ast,y
+        cmp #2
+        bne bigoff
+        lda bossOn              ; (the mothership's pods are tougher than that)
+        bne bigx
+        cpy #NX                 ; (and a smart bomb has done its work already)
+        bcs bigx
+        lda atim,y
+        cmp #3
+        bcc bigx
+        cmp #BLAST/4+1
+        bcs bigx
+        asl
+        asl
+        sta bigr
+        ldx #NX-1
+bigl    lda ast,x
+        cmp #1
+        bne bign
+        lda apxl,x
+        sec
+        sbc apxl,y
+        sta t0
+        lda apxh,x
+        sbc apxh,y
+        and #3
+        beq +
+        cmp #3
+        bne bign
+        lda #0
+        sec
+        sbc t0
+        beq bign
+        sta t0
++       lda t0
+        cmp bigr
+        bcs bign
+        lda apy,x
+        sec
+        sbc apy,y
+        bcs +
+        eor #$ff
+        adc #1
++       cmp bigr
+        bcs bign
+        stx xsave
+        jsr kill
+        ldx xsave
+        ldy bigal
+bign    dex
+        bpl bigl
+        rts
 ; Draw the laser: a short straight line, in the direction trdx,trdy, through the middle of a sprite.
 ; It takes turns with two sprites, so as not to draw in the one on show. This is Bresenham's
 ; method, from the middle outwards, two dots at a time: a step along whichever way is longer,
@@ -1742,33 +1845,25 @@ drawline
         and #1
         eor #ZAP+1              ; the other one
         sta trsp
-        lsr
-        lda #0
-        ror
-        lsr
-        ora #<($4000+ZAP*64)
-        sta dst
-        sta zc1+1               ; wipe it, three bytes at a time
-        clc
-        adc #21
-        sta zc2+1
-        adc #21
-        sta zc3+1
-        lda #>($4000+ZAP*64)
-        sta dst+1
-        ldx #20
-        lda #0
-zc1     sta $4000+ZAP*64,x
-zc2     sta $4000+ZAP*64,x
-zc3     sta $4000+ZAP*64,x
-        dex
-        bpl zc1
+        jsr wipe
+        ldy trdx_lo
+        lda trdy
+        beq +
+        bmi +
+        tya                     ; down to the left is the same line as up to the right
+        eor #$ff
+        tay
+        iny
+        lda trdy
+        bne ++
++       lda #0
         sec
         sbc trdy
-        sta t1                  ; up (it never points down)
+++      sta t1                  ; up
+        sty t2
         ldx #$e6                ; inc: ahead is to the right...
         ldy #$c6                ; dec
-        lda trdx_lo
+        lda t2
         bpl +
         eor #$ff
         clc
@@ -1843,93 +1938,6 @@ dotbits !for .x,0,23 {          ; two dots wide, where the byte allows
         !byte (($c0 >> (.x & 7)) & 255)
         }
 
-; ship X has been hit: one off its strength, and if that was the last, down it goes
-hitone  dec ahp,x
-        beq kill
-        lda #6
-        sta aflash,x
-        lda #5
-        jmp sfx1
-kill    cpx #SHD                ; the shield, on its parachute?
-        bne +
-        jmp caught
-+       cpx beamer              ; caught while charging its gun?
-        bne +
-        lda bT
-        beq +
-        cmp #CHARGE+1
-        bcs +
-        stx bigal               ; then all that power goes up at once
-        lda #13
-        jsr sfx2
-+       lda #2
-        sta ast,x
-        lda #0
-        sta atim,x
-        sta aflash,x
-        lda #1
-        jsr sfx1
-        lda atype,x
-        tax
-        jmp add_score
-bigoff  lda #$ff
-        sta bigal
-bigx    rts
-bigblast                        ; the blast spreads, and takes ships near by with it
-        ldy bigal
-        bmi bigx
-        lda ast,y
-        cmp #2
-        bne bigoff
-        lda bossOn              ; (the mothership's pods are tougher than that)
-        bne bigx
-        cpy #NX                 ; (and a smart bomb has done its work already)
-        bcs bigx
-        lda atim,y
-        cmp #3
-        bcc bigx
-        cmp #BLAST/4+1
-        bcs bigx
-        asl
-        asl
-        sta bigr
-        ldx #NX-1
-bigl    lda ast,x
-        cmp #1
-        bne bign
-        lda apxl,x
-        sec
-        sbc apxl,y
-        sta t0
-        lda apxh,x
-        sbc apxh,y
-        and #3
-        beq +
-        cmp #3
-        bne bign
-        lda #0
-        sec
-        sbc t0
-        beq bign
-        sta t0
-+       lda t0
-        cmp bigr
-        bcs bign
-        lda apy,x
-        sec
-        sbc apy,y
-        bcs +
-        eor #$ff
-        adc #1
-+       cmp bigr
-        bcs bign
-        stx xsave
-        jsr kill
-        ldx xsave
-        ldy bigal
-bign    dex
-        bpl bigl
-        rts
 shoot_bomb                      ; nothing hit: maybe a falling bomb?
         ldx #NP-1
 -       lda pst,x
@@ -2725,7 +2733,10 @@ touch                           ; carry set if projectile X is within Y*2 pixels
 
 start_blast                     ; from projectile X
         stx xsave2
-        ldy #NB-1
+        lda scS                 ; (a scuttler has the other sprite)
+        lsr
+        eor #1
+        tay
 -       lda blT,y
         beq +
         dey
@@ -2753,6 +2764,11 @@ start_blast                     ; from projectile X
         sbc #0
         and #1
         sta blxh,y
+        ldx blxl,y
+        tay
+        txa
+        ldx xsave2
+        jsr rubgo
         lda #2
         jmp sfx1
 
@@ -2777,7 +2793,12 @@ hurt    lda mode                ; preserves X
         jsr hud
         ldx xsave
         rts
-fatal   lda #1                  ; nothing left to take it
+fatal   stx xsave2              ; nothing left to take it
+        lda plx_lo
+        ldy plx_hi
+        jsr rubgo               ; (scuttle.asm: bits fly)
+        ldx xsave2
+        lda #1
         sta splatT
         lda #0
         sta rollT
@@ -2852,7 +2873,10 @@ build_sky
         ldx #1                  ; sight goes red (and closes in) on a target
         lda #SPR_SIGHT
         bit target
-        bmi +
+        bpl ++
+        bit scaim
+        bpl +
+++
         ldx #10
         lda #SPR_SIGHT+1
 +       sta sh_p,y
@@ -3303,21 +3327,7 @@ bstb    ldx #NB-1               ; blasts = 6, 7
         sta bsmc
         lda #0
         sta bsbig
-        ldy #2                  ; colour of the splat
-        lda splatT
-        beq +
-        ldx #5
-        cmp #40
-        bcs ++
-        lsr
-        lsr
-        lsr
-        tax
-++      txa
-        clc
-        adc #SPR_SPLAT
-        bne bigone
-+       lda #%10101000          ; shield pictures are hires
+        lda #%10101000          ; shield pictures are hires
         sta bsmc
         lda flareT
         beq +
@@ -4205,9 +4215,9 @@ mxok    lda $d41a
         cmp #54
         bcs +
         lda #54
-+       cmp #184
++       cmp #222                ; (low enough for the street)
         bcc +
-        lda #184
+        lda #222
 +       sta sy
         lda #$ff                ; joystick in port 2
         sta $dc00
@@ -4480,14 +4490,14 @@ nobass  lda mode
 ++      rts
 voff    !byte 0,7,14
 ;             gun  boom blast bomb laser hit  wave extra over roll shield charge zap
-fx_wave !byte $80, $80, $80, $10, $20, $40, $40, $40, $20, $80, $20, $20, $20, $80, $80
-fx_ad   !byte $00, $00, $00, $08, $00, $00, $09, $09, $0a, $40, $00, $a0, $00, $00, $50
-fx_sr   !byte $e6, $f9, $fa, $a6, $d6, $c5, $a8, $a9, $da, $66, $c9, $f6, $f9, $fb, $fa
-fx_fl   !byte $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00
-fx_fh   !byte $58, $28, $16, $38, $50, $30, $10, $20, $18, $0c, $60, $06, $78, $1c, $20
-fx_dl   !byte $00, $80, $c0, $80, $00, $00, $80, $00, $e0, $c0, $80, $e0, $00, $a0, $60
-fx_dh   !byte $f6, $fe, $ff, $ff, $fc, $06, $00, $02, $ff, $00, $fd, $00, $f9, $ff, $00
-fx_len  !byte   7,  18,  26,  36,  16,   5,  24,  22,  70, 20, 26, 26, 14, 48, 46
+fx_wave !byte $80, $80, $80, $10, $20, $40, $40, $40, $20, $80, $20, $20, $20, $80, $80, $10, $10
+fx_ad   !byte $00, $00, $00, $08, $00, $00, $09, $09, $0a, $40, $00, $a0, $00, $00, $50, $00, $00
+fx_sr   !byte $e6, $f9, $fa, $a6, $d6, $c5, $a8, $a9, $da, $66, $c9, $f6, $f9, $fb, $fa, $c0, $d6
+fx_fl   !byte $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00
+fx_fh   !byte $58, $28, $16, $38, $50, $30, $10, $20, $18, $0c, $60, $06, $78, $1c, $20, $60, $70
+fx_dl   !byte $00, $80, $c0, $80, $00, $00, $80, $00, $e0, $c0, $80, $e0, $00, $a0, $60, $00, $00
+fx_dh   !byte $f6, $fe, $ff, $ff, $fc, $06, $00, $02, $ff, $00, $fd, $00, $f9, $ff, $00, $00, $fd
+fx_len  !byte   7,  18,  26,  36,  16,   5,  24,  22,  70, 20, 26, 26, 14, 48, 46,  3, 20
 
 ; ============================================================================
 ;  Data
@@ -4516,7 +4526,7 @@ m6      !byte 11,15,1
         !text "game over"
         !byte $ff
 ; ---- where the packed title is kept (see titlescr): odd corners of pages 2, 3, 5 and 7, the ends of
-;      the program's own parts, some of the colour map, the 24 columns to the right of each row
+;      the program's own parts, some of the colour map, letters the game never uses, the 24 columns to the right of each row
 ;      of the sky, and the 64th byte of nearly every sprite, which the VIC ignores
 !macro gaps .what {
         +gap $0296,66,1,.what
@@ -4540,7 +4550,12 @@ m6      !byte 11,15,1
         +gap WORLD+40,24,16,.what
         +gap SPRITES+63,1,145,.what
         +gap SPRITES+165*64,64,5,.what
-        +gap SPRITES+193*64+63,1,14,.what
+        +gap SPRITES+145*64,64,1,.what
+        +gap CHARSET+28*8,32,1,.what
+        +gap CHARSET+58*8,48,1,.what
+        +gap CHARSET+10*8,24,1,.what
+        +gap CHARSET+16*8,16,1,.what
+        +gap SPRITES+193*64+63,1,9,.what
 }
 !macro gap .at,.len,.n,.what {
         !if .what = 0 { !byte <.at } else { !if .what = 1 { !byte >.at } else { !if .what = 2 { !byte .len } else { !byte .n } } }
@@ -4838,7 +4853,15 @@ TN2 = CHARSET-TG2
 *=SCREEN
         !fill 1024,0
 *=SPRITES
-        !bin "build/sprites.bin"
+FREESPR = SPR_TRACER+9-SPRBASE  ; the pictures from here to +11 are not pictures
+        !bin "build/sprites.bin",FREESPR*64
+!source "scuttle.asm"
+!if * > SPRITES+(FREESPR+11)*64 { !error "scuttlers too long" }
+        !fill SPRITES+(FREESPR+11)*64-*,0
+        !bin "build/sprites.bin",(SPR_LAST-SPRBASE-FREESPR-11)*64,(FREESPR+11)*64
+!source "rubble.asm"
+!if * > $7fff { !error "rubble too long" }
+        !fill $8000-*,0
 *=SCROLLER
 !source "build/scroll.inc"
 TG3
@@ -4860,6 +4883,7 @@ sinBh   !for .n,0,127 { !byte >int(64.0*44.0*sin(.n*PI2)) }
 nrow    !fill 56,0              ; near buildings in this row
 midl    !fill 17,0              ; the middle patterns in it
 !source "build/sayings.inc"
+!source "street.asm"
 TG4
 TN4 = VOICE-TG4
 !if * > VOICE { !error "city builder too long" }
@@ -5106,7 +5130,7 @@ showbeam                        ; Y = bank. Sprite 1 for this frame
         rts
 TG5
 TN5 = CITYA-TG5
-!if 408+404+304+159+320+TN1/2*2+TN2+TN3+TN4+TN5+16*24 < TROOM { !error "not enough room for the title" }
+!if 408+404+304+154+384+120+TN1/2*2+TN2+TN3+TN4+TN5+16*24 < TROOM { !error "not enough room for the title" }
 !if * > CITYA { !error "program too long" }
 *=CITYA
 ; ---- setting up, done once

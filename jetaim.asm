@@ -75,7 +75,14 @@ project                         ; where the line through the shield meets the st
 +       rts
 
 caught                          ; he has shot it: a shield is his
-        jsr shgone
+        lda scS
+        cmp #1
+        bne +
+        ldx #2                  ; it was a scuttler
+        jsr add_score
+        ldx #SHD
+        jmp shlost
++       jsr shgone
         ldx #lives              ; one more of whichever it is
         lda shK
         beq +

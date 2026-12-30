@@ -72,6 +72,15 @@ SMART BOMBS
   (the bomb in the panel is red until then). The cargo plane's parachute sometimes
   carries a smart bomb, the red one, instead of a shield.
 
+SCUTTLERS
+---------
+  From wave 4, up to three times a wave, a pod drops out of the sky, opens, and runs at him
+  beeping, faster and higher the closer it gets. One hit kills it, falling or running: point
+  the sight right down at the street. If it reaches him it costs a shield. He can roll
+  through it, and it overruns before it turns round. It goes off by itself after six seconds.
+  Pods shot off the mothership drop as scuttlers too.
+  SCWAVE sets the first wave. SCSPEED in scuttle.asm sets how fast they are.
+
 THE MOTHERSHIP
   She comes at wave 10, 15, 20 and every fifth wave after that, with 3, then 5, then 7
   weapon pods. The round ones charge and fire beams like the red ships; the green ones drop
@@ -100,6 +109,8 @@ CHANGING IT
   title.asm      the title screen: open borders, copper bars, logo, ships, sliding credits
   message.asm    what the message in the bottom border says
   smart.asm      the smart bomb
+  scuttle.asm    the scuttlers
+  rubble.asm, street.asm  the flying bits and other things on the street
   score.asm      the big score at the end
   boss.asm, bossres.asm, boss_art.py  the mothership
   pack.py        packs the mothership and the title

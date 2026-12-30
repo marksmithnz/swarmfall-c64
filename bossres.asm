@@ -28,6 +28,7 @@ waveover                        ; no aliens left. End of the wave, or enter the 
 ++      jmp BOSSRUN+6
 +       lda toSpawn
         ora alive
+        ora scS
         bne +
         jmp next_wave
 +       rts

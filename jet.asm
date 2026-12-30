@@ -173,7 +173,15 @@ jetpos  lda jetXl
         sta key+JETS
         sta key+JETS+1
         sta key+JETS+2
-shield  lda ast+SHD
+shield  lda scS                 ; a scuttler, falling? (scuttle.asm)
+        cmp #1
+        bne +
+        cmp ast+SHD
+        bne ++
+        jmp scfall
+++      lda #0                  ; (it was shot down)
+        sta scS
++       lda ast+SHD
         bne +
         rts
 +       ldx #SHD

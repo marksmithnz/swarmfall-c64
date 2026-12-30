@@ -3,7 +3,7 @@
 Edit the ASCII art below and re-run build to change how things look.
 Multicolour art:  . clear   s shared shade ($D025)   o sprite's own colour   k shared highlight ($D026)"""
 import math, random, os
-from man import man,gun,roll,bobof,RUN,shield,splat,remains     # the man himself is drawn in man.py
+from man import man,gun,roll,bobof,RUN,shield,remains     # the man himself is drawn in man.py
 os.makedirs('build', exist_ok=True)
 random.seed(64)
 sprites=[]; names={}
@@ -59,7 +59,14 @@ for i in range(25):
     a=math.radians(i*7.5); ca,sa=math.cos(a),-math.sin(a)
     g,ox,oy=gun(i); pair('SPR_GUN',g); gun_ox.append(ox);gun_oy.append(oy)
     muz_x.append(round(16*ca)); muz_y.append(round(16*sa))
-for t in range(25): add('SPR_TRACER',bytes(63))   # two for the laser, which draws itself; the rest are free
+for t in range(5): add('SPR_TRACER',bytes(63))    # drawn as the game runs: 1-2 the laser, 3-4 rubble
+# ---- scuttler: falling, opening up, and two of running
+SC=["....ss","...soo","..sook","..sook","..sooo","..kkkk","..sooo","..sooo","...soo","....ss",".....k",".....k"]
+add('SPR_SCUT',mc(mirror(SC,5)))
+SB=["...soo","..sook",".sookk",".soooo",".kkkkk",".ssooo"]
+for legs in (["..s.ss",".s....","kk...."],["s.s..s",".s.s..","k...k."],[".ss.s.",".s...s",".k...k"]):
+    add('SPR_SCUT',mc(mirror(SB+legs,12)))
+for t in range(16): add('SPR_FREE',bytes(63))     # scuttle.asm is here, and part of the packed title
 
 # ---- aliens, 4 frames each
 for f in range(4):
@@ -93,7 +100,7 @@ for orb in (["....ok","....kk",".....o"],["....kk","...okk","....kk",".....o"],[
 for n in ('SPR_BEAMA','SPR_BEAMB'): add(n,bytes(63))         # drawn by the game itself
 pair('SPR_REMAINS',remains())
 for n in range(7): add('SPR_SHIELD',shield(n))
-for n in range(6): add('SPR_SPLAT',splat(n))
+names['SPR_LAST']=len(sprites)                     # after the last picture comes rubble.asm
 assert len(sprites)<=208
 # ---- the cargo plane (three sprites wide, both ways) and the shield it drops. They go in places
 #      where two pictures were the same; the program uses the other one of the pair.

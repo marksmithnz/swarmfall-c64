@@ -67,9 +67,18 @@ tpic    = $af
         bne -
         lda #$31                ; the game has sprites where !"#$%&'()*+,-./ should be
         sta $01
-        ldx #119
--       lda $d000+33*8,x
-        sta TCH+33*8,x
+        ldx #0                  ; (and not all of the letters)
+-       lda $d000,x
+        sta TCH,x
+        lda $d100,x
+        sta TCH+$100,x
+        inx
+        bne -
+        ldx #7                  ; but the badge and the bomb are its own
+-       lda CHARSET,x
+        sta TCH,x
+        lda CHARSET+27*8,x
+        sta TCH+27*8,x
         dex
         bpl -
         lda #$35

@@ -78,6 +78,7 @@ smfall  lda sbS
         ldx xsave
 +       dex
         bpl -
+        jsr scsmart
         lda #SMB                ; (the big explosion is drawn by build_sky)
         sta bigal
         lda #13
