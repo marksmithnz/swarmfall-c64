@@ -1,0 +1,147 @@
+HOW THE ALIENS TALK
+===================
+A speech synthesiser for a stock Commodore 64, in about 640 lines of 6502 assembly.
+
+None of the voices is a recording. The game holds spellings like this one
+
+    F 'IH L TH IY _ HH Y 'UW M AX N          "filthy human!"
+
+(13 bytes in memory) and works out the sound from scratch, a new pitch each time. The same
+words as a recording would need 3.3K.
+
+  speech/speech.asm    the 6502 code
+  speech/voice.py      the same thing in Python, exact to the sample. Start here
+  speech/tuned.py      the sounds of English, as a table of numbers
+  speech/mkspeech.py   what the aliens say
+
+
+1. WHAT A VOICE IS
+------------------
+Say "ahhh", then "eeee". The note can stay the same, so what changes? Your vocal cords just
+buzz, a click a hundred or more times a second. The mouth and throat are a tube, and a tube
+rings. Moving the tongue and jaw changes its shape and so the pitches at which it rings.
+Those pitches are called FORMANTS, and the lowest three are enough to tell vowels apart:
+
+                      F1       F2       F3
+    "ee" (filthY)     267     2363     2850  hertz
+    "ah" (fAther)     740     1145     2440
+    "oo" (dOOm)       323      900     2138
+
+The other ingredient is hiss: S, F, SH and TH are just air rushing through a gap. Z and V are
+hiss and buzz together. And P, T and K are a silence, while the mouth is shut, followed by a
+tiny burst of hiss. In "stop" the silence before the P is as important as the pop.
+
+So: three waves, some hiss, and a way of sliding between settings. That is the whole machine.
+
+
+2. PHONEMES
+-----------
+English has about 40 separate sounds. Each has a line in tuned.py: three pitches, three
+strengths, the hiss, how long it lasts and how quickly the mouth gets there. (The names, IY and
+AE and so on, are a standard set called ARPABET.)
+
+If the numbers simply jumped from one phoneme to the next it would be a string of odd noises.
+124 times a second the program moves the mouth part of the way: each formant goes a quarter of
+the distance that is left. In "you" the second formant swoops from 2200 down to 900, and it is
+the swoop that you hear as a Y. The ear tells B, D and G apart largely by such slides.
+
+A ' in front of a phoneme makes it 3/8 longer, for stress. The pitch of the voice sinks slightly
+all through the line, as it does when a person makes a statement.
+
+
+3. ONE SAMPLE
+-------------
+5935 times a second we need a number from 0 to 15. For each of the three formants:
+
+    phase  = phase + step          a step of 1 is 23 hertz; 256 steps is once round
+    wave   = sine[phase]           0-15, from a table
+    output = multiply[wave][loudness]      another table
+
+and add the three together. At each click of the vocal cords all three phases go back to 0 and
+the loudness goes to full; it then drops to a half and a quarter before the next click. That
+is a tube being struck and ringing. It also gives the voice its pitch: with 55 samples between
+clicks, 5935/55 = 108 hertz.
+
+Hiss is a fourth wave that is turned upside down at random moments, which smears it from a note
+into a rush of air round that pitch.
+
+The 6502 cannot multiply, hence the table: 16 x 16 = 256 bytes. The sine table keeps its value in
+the top half of the byte, so "ORA #loudness" makes the index for the other table at once:
+
+    lda #0              ; phase. This operand is rewritten below...
+    clc
+    adc #0              ; ...as this one, the step, is by spframe
+    sta p1+1
+    tax
+    lda sinhi,x         ; the wave, in the top four bits
+    ora #0              ; the loudness, in the bottom four
+    tax
+    lda multab,x        ; multiplied
+
+Finally the total is squashed into 4 bits, and it is deliberately a bit too loud. The loudest
+moments are clipped, which adds a rasp. Bad for a newsreader, good for an alien.
+
+
+4. GETTING IT OUT OF THE SID
+----------------------------
+The SID chip has no way to play samples. But its volume register, $d418, scales whatever the
+chip is putting out. If that is a steady level, then writing 0-15 to the volume over and over
+draws any wave you like.
+
+The first SID, the 6581, leaks such a level all by itself. The later 8580 does not, and samples
+are nearly silent on it. The cure (see CREDITS.txt) is to make a level on purpose: a voice set to
+a pulse wave with its "test" bit on stands still at one end of its swing. Voices 2 and 3 do that
+while someone is talking, which is why the tune stops and all the bangs come from voice 1.
+
+A timer interrupts every 166 cycles to write the next number. It is a non-maskable interrupt
+(NMI), so the game's own raster interrupts cannot delay it. Two short routines take turns, one
+for each half of a byte. Each does its write first and its housekeeping afterwards, so that the
+samples go out evenly.
+
+
+5. FITTING IT INTO A GAME
+-------------------------
+Making a sample takes several times longer than playing it, and the game already needs most of
+the machine. So nothing is made while it is needed:
+
+  * While the game waits for the beam at the end of each frame, it makes a pair of samples, looks
+    whether the frame is over, makes another pair...  A taunt is usually ready long before
+    it is wanted.
+  * They go into 4K of RAM at $d000 which is hard to use for anything else, as it is hidden
+    underneath the video, sound and I/O chips. The chips are switched out for a few cycles to
+    write a byte there, and to read one.
+  * Two samples fit in a byte, so 4K is 1.4 seconds. When a line is longer, talking starts when
+    the 4K is full, and the rest is made while the start is being spoken, going round and round.
+  * When he dies the game goes into slow motion. It looks dramatic. It is also how there is time to
+    make "game over!", an insult and a laugh one after another.
+  * Playing takes 40% of the processor. With five or more ships up there is not that much to spare
+    and the game would drop to half speed, so the aliens wait for a quieter moment. After a hit
+    their reinforcements hold back for up to four seconds to let them have it.
+
+The laugh is one "HA" played round and round, slower each time. The mothership's scream is a long
+"AA" whose pitch plunges.
+
+
+6. TEACHING IT TO SPEAK CLEARLY
+-------------------------------
+The first table came from phonetics: measured averages for the vowels, textbook values and
+guesses for the rest. Then a program tried to improve it. It changed a few numbers at random, had
+the Python model say the taunts, and played them to a speech recogniser (PocketSphinx) that had to
+choose between them and a list of other phrases. Changes that were understood more often were
+kept. No number was allowed to go far from where it started.
+
+
+7. MAKE THEM SAY SOMETHING ELSE
+-------------------------------
+With Python installed, no C64 needed:
+
+    cd speech
+    python voice.py "Y 'UW _ M 'IH S TC T"
+
+writes said.wav ("you missed"). Run it with nothing after voice.py for the list of phonemes, or
+look in tuned.py, which has an example word for each. Put a closed sound before each popped one:
+PC P, TC T, KC K, BC B, DC D, GC G.
+
+When you like it, add it to TAUNTS in speech/mkspeech.py and run build.bat. Memory is nearly
+full: replace a line rather than adding one. A line can be about two seconds long, and
+mkspeech.py says if one is too long.

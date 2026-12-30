@@ -1,0 +1,88 @@
+CREDITS
+=======
+SWARMFALL version 1, December 2026
+
+  Code, graphics, sound and voices    Claude (Anthropic)
+  Director                            his meaty human accomplice: the idea, the features, the
+                                      play-testing, and most of the best insults
+
+
+HOW TO READ THIS LIST
+---------------------
+The program was written from scratch for this game. No other program's source was pasted into it.
+But hardly any trick on a 40 year old computer is new, and Claude learned them from what other
+people published. So here is what follows somebody's published method closely, then the ideas
+that are common property, as far as they can be traced. Claude cannot name everything it ever
+learned from. If you see your own work here without your name, that is an oversight, and we would
+like to put it right.
+
+
+FOLLOWS A PUBLISHED ROUTINE
+---------------------------
+Reading the mouse (mousemove in swarmfall.asm)
+  The method of the routine MOVCHK in the Commodore 1351 Mouse User's Manual, Commodore Business
+  Machines, 1986. The manual names no author.
+  https://www.retroisle.com/commodore/c64128/OriginalDocs/1351mousev11.php
+
+Random numbers (random in swarmfall.asm)
+  The "X ABC" generator by EternityForest, from "Ultra fast pseudorandom number generator for
+  8-bit" on the Electro Tech Online forum.
+  https://www.electro-tech-online.com/threads/ultra-fast-pseudorandom-number-generator-for-8-bit.124249/
+
+Loud samples on every SID (speak in speech/speech.asm)
+  A steady level from a pulse wave with the test bit set, scaled by the volume register, two
+  samples to a byte, played by a CIA timer NMI: all described in "The C64 Digi" by Robin Harbron,
+  Levente Harsfalvi and Stephen Judd, in C=Hacking issue 20.
+  https://gist.github.com/munshkr/30f35e39905e63876ff7
+
+The vowels (speech/tuned.py)
+  Began as the average formants of male speakers in G. E. Peterson and H. L. Barney, "Control
+  methods used in a study of the vowels", Journal of the Acoustical Society of America 24,
+  pages 175-184, 1952.   https://doi.org/10.1121/1.1906875
+  The figures in the game are what they had become after tuning.
+
+
+WELL KNOWN METHODS, IN OUR OWN CODE
+-----------------------------------
+Speech from formants and phonemes
+  Much older than home computers. Two that people will remember: the Votrax SC-01 chip, from the
+  design of Richard Gagnon, and S.A.M., the Software Automatic Mouth, by Mark Barton (Don't Ask
+  Software, 1982), which made the C64 talk with no extra hardware. Neither one's code or tables
+  were used here. Phoneme names are ARPABET.
+Timing of the video chip (copper bars, sliding logo, splits)
+  The reference everyone uses, for "bad lines" above all, is Christian Bauer's "The MOS 6567/6569
+  video controller (VIC-II) and its application in the Commodore 64", 1996.
+  https://cebix.net/VIC-Article.txt
+  "Copper bars" are named after the Amiga's Copper chip. Doing them, sprite multiplexing with a
+  sorted list, and a timer kept in step with the raster beam are all inventions of the
+  C64 game and demo scenes, by many hands.
+Aiming the gun
+  An angle from the difference of two logarithms: a long-standing 6502 trick for avoiding a division.
+Packing the mothership
+  Copying repeats from earlier in the data: Lempel and Ziv's idea of 1977, in a simple form.
+
+
+NODS TO OTHER GAMES
+-------------------
+  Taunting aliens   Wizard of Wor (Midway, 1980), which talked through a Votrax chip
+  Smart bombs       Defender (Williams, 1981)
+  "All your base"   the famous English translation in Zero Wing (Toaplan) for the Mega Drive
+
+
+LETTERS AND SHAPES
+------------------
+The lettering, and the PETSCII shapes the mothership is made of, are not in this package. They are
+copied from the character ROM of the C64 it runs on, and are Commodore's design. All
+the other graphics are drawn by gfx.py, man.py and cities.py.
+
+
+TOOLS
+-----
+  ACME               the assembler, by Marco Baye
+  VICE               the emulator, by the VICE team. All testing was done in it
+  MEGA65 Open ROMs   free replacements for the C64's ROMs, used while testing
+  PocketSphinx       Carnegie Mellon's speech recogniser, and the CMU pronouncing dictionary:
+                     the judge while the voices were tuned (see SPEECH.txt)
+  eSpeak NG          a reference voice, to check that the judge itself was fair
+  Python             graphics, tables and tests
+None of these is needed to play, or included.

@@ -1,0 +1,111 @@
+SWARMFALL version 1 - Commodore 64 (PAL), stock machine, 1351 mouse
+
+  Code, graphics and sound by Claude. His meaty human accomplice was merely the director.
+
+  To play, load swarmfall.prg (or swarmfall.d64). Also here:
+    SPEECH.txt    how the aliens talk, from the beginning
+    CREDITS.txt   whose ideas this stands on
+    LICENSE       free for anyone to use, change and share (MIT)
+    The source code, with comments. Start at the top of swarmfall.asm
+
+CONTROLS
+  Mouse (port 1)            move the gun sight
+  Left button               fire (hold for automatic fire)
+  Right button              smart bomb
+  A / D or joystick port 2  run left / right
+  SPACE or joystick button  dive and roll the way he is running
+  P                         pause
+
+  Nothing can hit him for the first three quarters of a roll, but he cannot
+  shoot until he is back on his feet, and needs a moment before the next one.
+
+IN VICE (x64sc)
+  play.bat sets this up. By hand:
+  1. Preferences > Settings... > Input devices > Control port,
+     Control Port #1 = Mouse (1351), then Close
+  2. Alt+M (Preferences > Mouse grab). Alt+M again releases the pointer.
+  If A and D do nothing, a joystick keyset is using them: untick
+  Preferences > Allow keyset joysticks.
+
+SHIELDS
+  He starts with three. Each hit flares one off him and leaves him protected for
+  about three seconds. With none left, the next hit is the last.
+  An extra shield every 10,000 points, up to five.
+
+SCORING
+  Saucer 100   Fighter 150 (aimed beam)   Heavy 300 (3 hits, bombs and lasers)
+  Falling bomb 25
+  Up to nine at once in later waves. Saucers and heavies flash white just before
+  they attack.
+
+THE RED FIGHTERS
+  One stops dead and its gun glows for half a second. It flickers red at first; when it
+  turns yellow, half way, it has taken aim at the spot where he is standing. Be somewhere
+  else by the time it fires: run, or dive if you leave it late. Or shoot it while it
+  charges. Only one charges at a time.
+  A ship shot while it is charging goes up in a much bigger blast that takes any ships
+  close by with it, and they all score. BLAST at the top of the program is its reach.
+  CHARGE at the top of swarmfall.asm sets the warning time (25 = half a second).
+
+THE SLIDING CITY
+  Run about 30% of the way to either side and the city starts to scroll.
+  It slides 20% of a screen, then he runs on to the edge.
+  The street and black buildings move at full speed, the grey buildings at half
+  and the hazy skyline at a quarter. The moon and stars stay still. Bombs, lasers
+  and aliens slide with the street, so a bomb lands where it was dropped.
+  WINDOW and SCROLL_MAX at the top of swarmfall.asm set the distances.
+
+THE CITIES
+  There are eight skylines. Between waves the lights go out while the C64 builds the next.
+  They are in cities.py: buildings, colours and window styles, easy to change
+  (keep it at eight, there is no room for more; it stops if one needs too many characters).
+
+THE PLANE
+  From wave 4 a cargo plane crosses the sky and drops a shield on a parachute. Shoot the
+  shield to have it (five at most). If it reaches the rooftops it is lost, and a red ship
+  with a clear shot may get it first. JET_WAVE in swarmfall.asm sets the first wave.
+
+SMART BOMBS
+  Right mouse button. A dark plane drops one in the middle of the sky, and everything up
+  there is hit once: scouts and red ships die, tough ones and the mothership's pods lose a
+  hit. You start with three and can carry five; one takes five seconds to come round again
+  (the bomb in the panel is red until then). The cargo plane's parachute sometimes
+  carries a smart bomb, the red one, instead of a shield.
+
+FOR TESTING
+  Type TEST on the title screen and his shields never run out. Type it again to stop.
+  It is cheatkeys in score.asm, easy to take out later.
+
+THE MOTHERSHIP
+  She comes at wave 10, 15, 20 and every fifth wave after that, with 3, then 5, then 7
+  weapon pods. The round ones charge and fire beams like the red ships; the green ones drop
+  bombs. The street does not scroll during the fight. Destroy every pod and the doors
+  open: the core throws lightning about once a second, at where he was a quarter of a
+  second earlier, so keep moving. Beating her is worth 3000 points and a shield.
+  BOSS_WAVE and BOSS_EVERY in swarmfall.asm say when she comes (try BOSS_WAVE = 2 to
+  practise), PODHP in boss.asm how tough the pods are. She is drawn in PETSCII in
+  boss_art.py.
+
+THE VOICES
+  The aliens taunt him as each wave begins and when he loses a shield. Talking takes 40% of
+  the processor, so they wait for fewer than five ships in the sky (QUIET in swarmfall.asm),
+  and after a hit their reinforcements hold back for up to four seconds to let them. When he dies they shout, add an insult, and laugh, in slow motion. It is a
+  real phoneme synthesiser: to add a line, spell it in phonemes in the lists in
+  speech/mkspeech.py and rebuild (SPEECH.txt has the details). HAS in swarmfall.asm sets the length of the
+  laugh.
+
+CHANGING IT
+  swarmfall.asm  the game; speeds, lives and hit sizes are at the top
+  man.py         the man, his gun and the roll
+  gfx.py         all the other graphics
+  cities.py      the skylines
+  citygen.asm    builds a city from them
+  jet.asm, jetaim.asm  the plane, its shield and the beam's aim at it
+  title1.asm to title5.asm  the title's sliding logo and copper bars; the colours are in
+                 title5.asm
+  title6.asm     the sliding credits
+  smart.asm      the smart bomb
+  score.asm      the big score at the end, and the cheat
+  boss.asm, bossres.asm, boss_art.py, pack.py  the mothership
+  speech/        the synthesiser, its phonemes and the taunts
+  build.bat, build.sh  rebuild swarmfall.prg (Python 3 + ACME)
