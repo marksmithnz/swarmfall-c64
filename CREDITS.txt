@@ -1,6 +1,6 @@
 CREDITS
 =======
-SWARMFALL version 1, December 2026
+SWARMFALL version 2 (work in progress)
 
   Code, graphics, sound and voices    Claude (Anthropic)
   Director                            his meaty human accomplice: the idea, the features, the
@@ -42,6 +42,13 @@ The vowels (speech/tuned.py)
   The figures in the game are what they had become after tuning.
 
 
+Packing the title and the mothership (pack.py, and unpack in swarmfall.asm)
+  The method and, but for its ending, the format of ZX0 by Einar Saukas, rewritten here in Python
+  and 6502.  https://github.com/einar-saukas/ZX0
+  His compressor is under the BSD 3-clause licence: Copyright (c) 2021, Einar Saukas. All rights
+  reserved. That licence asks that this notice be kept, and it comes with no warranty of any
+  kind; the full text is at the address above.
+
 WELL KNOWN METHODS, IN OUR OWN CODE
 -----------------------------------
 Speech from formants and phonemes
@@ -58,8 +65,12 @@ Timing of the video chip (copper bars, sliding logo, splits)
   C64 game and demo scenes, by many hands.
 Aiming the gun
   An angle from the difference of two logarithms: a long-standing 6502 trick for avoiding a division.
-Packing the mothership
-  Copying repeats from earlier in the data: Lempel and Ziv's idea of 1977, in a simple form.
+The open borders and the message in them
+  Taking away the top and bottom borders is one of the oldest tricks on the C64. We read how
+  others explain it, and sprite scrollers, on Codebase64, a library of C64 know-how by its many
+  authors, and then wrote our own.
+  https://codebase64.net/doku.php?id=vic:opening_the_top_bottom_borders
+  https://codebase64.net/doku.php?id=base:scrolltext_using_sprites   (by Testicle of Payday)
 
 
 NODS TO OTHER GAMES

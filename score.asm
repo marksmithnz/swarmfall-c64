@@ -78,11 +78,11 @@ bsdig   lda digs,x
         inx
         cpx #SCOREROW+5
         bne bsrow
-        lda #8
+        lda #2
         jsr print
         lda newbest
         beq +
-        lda #9
+        lda #3
         jmp print
 +       rts
 bscols  !byte 1,7,7,3,3,5,4,2

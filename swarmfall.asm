@@ -29,7 +29,7 @@
 ;    build_sky   the sprite multiplexer: twelve aliens from six sprites
 ;    compose     bombs and lasers, drawn into characters and mixed with what is behind them
 ;    speech/speech.asm  the voices. Read SPEECH.txt first
-;    title1.asm  the title's sliding logo and copper bars
+;    title.asm   the title screen, a program of its own
 ;  There are two screens' worth of numbers for everything (bank 0 and 16): one being shown,
 ;  one being made. A lot of the code changes itself as it runs: an instruction followed by
 ;  "+1" elsewhere means its operand is being used as a fast variable.
@@ -121,6 +121,9 @@ bgp      = $08
 scr      = $0a
 clr      = $0c
 bgc      = $0e
+ubits    = $10             ; (for unpack; these are t0 to t4)
+ulen     = $11
+uoff     = $13
 t0       = $10
 t1       = $11
 t2       = $12
@@ -261,10 +264,6 @@ chaze    = $7e
 cptr     = $80
 cdst     = $82
 cbmp     = $84
-logoT    = $95             ; the title: how far the logo has slid,
-logoW    = $96             ; the ripple, and the colours
-logoC    = $97
-lgold    = $a0             ; +0, 8, 16, 24: what each row of the logo shows now
 in_bomb  = $86
 bombs    = $88
 bombT    = $89
@@ -470,11 +469,13 @@ go      inc cbuild              ; work out the first city
 -       jsr citystep
         lda cbuild
         bne -
-        jsr draw_background
-        jsr enter_title
-        jsr build_sky
-        jsr build_street
-        inc ready
+        jsr titlescr
+        jmp main
+gameirq sei                     ; the game's own interrupts take over
+        lda #<irq
+        sta $fffe
+        lda #>irq
+        sta $ffff
         lda #<FRAMELINE
         sta $d012
         lda #NIRQ-1
@@ -487,6 +488,7 @@ go      inc cbuild              ; work out the first city
         lda #$1b
         sta $d011
         cli
+        rts
 ; ---------------------------------------------------------------- main loop
 idle    lda cbuild              ; waiting for the beam: work on the next city, or taunt
         beq +
@@ -532,7 +534,7 @@ main    lda ready               ; wait until the last frame has been picked up
 slowx   lda #0
         sta slow
         jsr bigscore            ; bombs may fall through the words
-        lda #6
+        lda #1
         jsr print
 +
         jsr check_pause
@@ -544,7 +546,6 @@ slowx   lda #0
 +       jsr twinkle
 ++
         lda mode
-        beq m_title
         cmp #1
         beq m_play
         ; game over
@@ -552,12 +553,9 @@ slowx   lda #0
         bne ++
         jsr new_press
         bcc ++
-        jsr enter_title
+        jsr titlescr
+        jmp main
 ++      jmp m_common
-m_title jsr new_press
-        bcc +
-        jsr new_game
-+       jmp m_common
 m_play  jsr run_wave
 m_common
         jsr player
@@ -587,18 +585,7 @@ cmpend  inc ready               ; the interrupt may show it now
         sta $02ff
 +
  }
-        lda mode
-        bne +
-        lda $d012               ; the credits can be drawn while waiting to do the logo, but
-        cmp #84                 ; not if the beam would catch up with them: then afterwards
-        php
-        bcs ++
-        jsr credits
-++      jsr logo
-        plp
-        bcc +
-        jsr credits
-+       jmp main
+        jmp main
 
 new_press                       ; carry set if fire has just been pressed
         lda in_fire
@@ -678,7 +665,6 @@ twinkle lda frame
         lda starcol,x
         sta (scr),y
 ++      rts
-blockbits !for .n,0,15 { !byte ((.n&1)<<7)|((.n&2)<<5)|((.n&4)<<3)|((.n&8)<<1) }
 starcol !byte 9,9,11,15,9,9,11,15
 
 ; ============================================================================
@@ -783,43 +769,16 @@ clear_objects
         sta spneed
         rts
 
-; back to the title: build the logo's blocks, print the page, a few aliens to look at
-enter_title
+; The title screen. It is a program of its own (title.asm), as the mothership is, and even its
+; packed form is in pieces, in every corner of memory with a few bytes to spare. Gather them up
+; where one half of the city's scrolling tables is, and unpack it over the other. The city has
+; to be built again afterwards, so each game begins with the lights out. It returns when he
+; presses fire, and a new game begins.
+titlescr
         jsr bossoff
--       lda cbuild              ; finish the city first, if one is being built
-        beq +
-        jsr citystep
-        jmp -
-+
-        ldx #0                  ; logo blocks: bits 0-3 = top left, top right, bottom...
--       txa
-        lsr
-        lsr
-        lsr
-        tay                     ; character number 0-15
-        lda blockbits,y
-        sta t0
-        txa
-        and #4
-        beq +
-        lda t0                  ; lower half
-        asl
-        asl
-        sta t0
-+       lda #0
-        bit t0
-        bpl +
-        ora #$50
-+       bvc +
-        ora #$05
-+       sta CHARSET+64*8,x
-        inx
-        bpl -
         lda #0
         sta mode
         sta bigall
-        sta invuln
-        sta wavesOn
         lda #SMART_BOMBS
         sta bombs
         lda #SHIELDS
@@ -827,48 +786,166 @@ enter_title
         lda #1
         sta wave
         jsr clear_objects
-        jsr draw_background
+-       lda cbuild              ; it shows the city: finish it first, if one is being built
+        beq +
+        jsr citystep
+        jmp -
++       jsr draw_background
         jsr hud
-        ldx #6                  ; no moon behind the logo
---      stx xsave
-        jsr rowptrs
-        ldy #SCROLLMOON+5
-        lda #BLANK
--       sta (scr),y
-        dey
-        cpy #SCROLLMOON-1
-        bne -
-        ldx xsave
-        dex
-        bne --
-        lda #$80                ; (nothing drawn yet)
-        sta lgold
-        sta lgold+8
-        sta lgold+16
-        sta lgold+24
-        jsr logoset
-        lda #0
-        jsr print
-        lda #1
-        jsr print
-        lda #2
-        jsr print
-        lda #3
-        jsr print
-        lda #4
-        jsr print
-        lda #7
-        jsr print
-        lda #4
-        sta maxOn
-        lda #255
-        sta toSpawn
-        lda #40
-        sta spawnT
-        lda #$90
-        sta phaseSpd
         lda #7
         sta tempo
+        lda #<TPACKED
+        sta src
+        lda #>TPACKED
+        sta src+1
+        ldx #dst                ; from the gaps
+        ldy #src                ; to the packed program
+        jsr deal
+        lda #<TPACKED
+        ldy #>TPACKED
+        jsr unpackfrom
+        jsr BOSSRUN
+        lda #1                  ; (the city is gone)
+        sta cbuild
+        jsr new_game
+        jsr build_sky
+        jsr build_street
+        inc ready
+        jmp gameirq
+
+; copy between the gaps and one long piece at src. X = zero page pointer to read, Y = to write.
+; Some gaps come in rows, 64 bytes apart: gapcn is how many
+deal    stx dealr+1
+        sty dealw+1
+        ldx #0
+--      lda gaplo,x
+        sta dst
+        lda gaphi,x
+        sta dst+1
+        lda gapcn,x
+        sta t0
+dealn   ldy #0
+dealr   lda (src),y
+dealw   sta (dst),y
+        iny
+        tya
+        cmp gapln,x
+        bne dealr
+        clc
+        adc src
+        sta src
+        bcc +
+        inc src+1
++       lda dst
+        clc
+        adc #64
+        sta dst
+        bcc +
+        inc dst+1
++       dec t0
+        bne dealn
+        inx
+        cpx #NGAPS
+        bne --
+        rts
+
+; Turn a packed program back into what it was, at BOSSRUN. pack.py describes the format, which is
+; ZX0's (see CREDITS.txt). Bits come from the top of ubits; when only the marker bit that was put
+; in at the bottom is left, it is time for another byte.
+unpack  lda #<PACKED
+        ldy #>PACKED
+unpackfrom
+        sta src
+        sty src+1
+        lda #<BOSSRUN
+        sta dst
+        lda #>BOSSRUN
+        sta dst+1
+        ldy #0
+        sty uoff
+        sty uoff+1
+        lda #$80
+        sta ubits
+uplits  jsr upnum               ; bytes as they are
+        ldx #src
+        jsr upcopy
+        jsr upbit
+        bcs upnew
+        jsr upnum               ; a copy from as far back as last time
+        jsr upback
+        bcc uplits
+upnew   jsr upnum               ; from somewhere new. Its distance: high part + 1...
+        lda ulen+1
+        bne updone              ; (256 = the end)
+        ldx ulen
+        dex
+        txa
+        lsr
+        sta uoff+1
+        lda #0
+        ror
+        sta uoff
+        jsr upbyte              ; ...and low part, with the first bit of the length
+        lsr
+        php
+        ora uoff
+        sta uoff
+        ldx #1
+        stx ulen
+        dex
+        stx ulen+1
+        plp
+        jsr upnum1
+        inc ulen                ; (at least 2)
+        bne +
+        inc ulen+1
++       jsr upback
+        bcc uplits
+        bcs upnew
+upback  clc                     ; (uoff is one less than the distance)
+        lda dst
+        sbc uoff
+        sta bgp
+        lda dst+1
+        sbc uoff+1
+        sta bgp+1
+        ldx #bgp
+        jsr upcopy
+upbit   asl ubits               ; the next bit, in carry
+        bne updone
+        jsr upbyte
+        rol
+        sta ubits
+updone  rts
+upbyte  lda (src),y
+        inc src
+        bne +
+        inc src+1
++       rts
+upnum   lda #1                  ; a number: 0, bit, 0, bit, ... 1
+        sta ulen
+        sty ulen+1
+-       jsr upbit
+upnum1  bcs updone
+        jsr upbit
+        rol ulen
+        rol ulen+1
+        jmp -
+upcopy  lda (0,x)               ; copy ulen bytes from the pointer at X
+        sta (dst),y
+        inc 0,x
+        bne +
+        inc 1,x
++       inc dst
+        bne +
+        inc dst+1
++       lda ulen
+        bne +
+        dec ulen+1
++       dec ulen
+        lda ulen
+        ora ulen+1
+        bne upcopy
         rts
 
 ; a fresh start: score, shields and bombs
@@ -922,7 +999,7 @@ next_wave
         and #127
         ora #64
 +       sta jetT
-        lda #5
+        lda #0
         jsr print
         lda wave
         jsr todec
@@ -1062,17 +1139,35 @@ clear_row                       ; A = row: put the empty sky back
 
 rowptrs lda rowlo,x             ; X = row
         sta scr
-        sta clr
-        sta bgc
         lda rowhi,x
         sta scr+1
+; from a cell on the screen, find its colour and its original background colour. Keeps X and Y
+cellclr lda scr
+        sta clr
+        sta bgc
+        lda scr+1
         clc
         adc #(>COLRAM)-(>SCREEN)
         sta clr+1
         sec
         sbc #(>COLRAM)-(>BGCOL)
         sta bgc+1
-        rts
+        lda bgc                 ; rows 17-22 are all one colour, the same as row 16, and part
+        sec                     ; of the packed title is kept where theirs would be
+        sbc #<(BGCOL+17*40)
+        lda bgc+1
+        sbc #>(BGCOL+17*40)
+        bcc +
+        lda bgc
+        cmp #<(BGCOL+23*40)
+        lda bgc+1
+        sbc #>(BGCOL+23*40)
+        bcs +
+        lda #<(BGCOL+16*40)
+        sta bgc
+        lda #>(BGCOL+16*40)
+        sta bgc+1
++       rts
 
 print   asl                     ; A = message number
         tax
@@ -1887,11 +1982,9 @@ swdone  lda swlo                ; hunt = (swarm - camera - centre) * 64
         lda #0
         sta alive
 ; ---- drop in a new one?
-        lda mode
-        beq +
         lda wavesOn
         beq nospawn
-+       lda spawnT
+        lda spawnT
         beq +
         dec spawnT
         jmp nospawn
@@ -1919,8 +2012,6 @@ swdone  lda swlo                ; hunt = (swarm - camera - centre) * 64
         jsr spawn
         lda #24
         sta spawnT
-        lda mode
-        beq nospawn             ; the title screen never runs out
         dec toSpawn
 nospawn ldx #NX-1
 aloop   lda ast,x
@@ -2139,12 +2230,7 @@ glowcol !byte 10,2,7,1
         sta t0
         lda t1
         adc #>(106*64)
-        ldy mode                ; (and stay below the logo)
-        bne +
-        cmp #>(108*64)
-        bcs +
-        lda #>(108*64)
-+       sta t1
+        sta t1
         lda t0
         sec
         sbc ayl,x
@@ -2269,17 +2355,7 @@ spawn   lda #1                  ; X = slot
         and #63                 ; X = 32..284 pixels
         adc #8
         sta axh,x
-        lda mode                ; on the title they come in from the sides
-        bne +
-        lda #27
-        sta ayh,x
-        lda axh,x
-        cmp #40
-        lda #$fa
-        bcc ++
-        lda #$56
-++      sta axh,x
-+       jsr random
+        jsr random
         sta angA,x
         jsr random
         sta angB,x
@@ -2295,12 +2371,10 @@ spawn   lda #1                  ; X = slot
         and #15
         sta t1
         ldy #0
-        lda mode
-        beq mixed
         lda wave
         cmp #7
         bcc +
-mixed   lda #7
+        lda #7
 +       tay
         lda t1
         cmp hvy,y
@@ -2616,7 +2690,7 @@ fatal   lda #1                  ; nothing left to take it
         bne -
 ++      lda #11
         jsr clear_row
-        lda #6
+        lda #1
         jsr print
         lda #8
         jsr sfx2
@@ -2750,19 +2824,6 @@ msnext  inx
         sta mev                 ; next interrupt event
         tay
         sta mhw                 ; which sprite (counted within the bank)
-        lda mode                ; on the title, the logo comes first
-        bne +
-        lda #60
-        sta evline,y
-        lda #$fc
-        sta evh,y
-        lda #120                ; then the sliding credits
-        sta evline+1,y
-        lda #$fb
-        sta evh+1,y
-        inc mev
-        inc mev
-+
 ; ---- the first six: one sprite each
 mfirst  ldx mk
         lda order,x
@@ -3612,19 +3673,6 @@ showcell                        ; A = chi,x
         lda #8+2                ; lasers glow red
         sta (clr),y
 +       rts
-; from a cell on the screen, find its colour and its original background colour
-cellclr lda scr
-        sta clr
-        sta bgc
-        lda scr+1
-        clc
-        adc #(>COLRAM)-(>SCREEN)
-        sta clr+1
-        sec
-        sbc #(>COLRAM)-(>BGCOL)
-        sta bgc+1
-        rts
-
 ; ============================================================================
 ;  Interrupts: a list of raster lines, each a sky colour change, the sprite
 ;  split, or the end-of-frame work
@@ -3698,16 +3746,7 @@ muxsky  cmp #$fe
         sty $d002
         sta $d010
         jmp muxnext
-+       cmp #$fc
-        bne +
-        jsr logoirq
-        ldx evi
-        jmp muxnext
-+       cmp #$fb
-        bne +
-        jmp cron
-+       lda #$10                ; (the end of the sliding credits)
-        sta $d016
++
 skycol  lda #6                  ; the sky's lower colour, hidden behind character row 10
         beq +                   ; (still black: leave it, as the write itself can show)
         sta $d021
@@ -4004,7 +4043,7 @@ skytop  lda #0
 ; Lines where the interrupts start, and the lines at whose right-hand edge the changes
 ; land. Those must not be ones where (line AND 7)=3.
 irqline !byte 174, SPLIT, 190, 207, FRAMELINE
-irqwait !byte 178, 0, 192, 212, 242, LOGOY-2
+irqwait !byte 178, 0, 192, 212, 242, 57     ; (the last is the title's)
 irqkind !byte $fa,   $fe,   4, $fb, $ff
 NIRQ = 5
 
@@ -4049,15 +4088,9 @@ mxok    lda $d41a
         lda sy                  ; mouse up = smaller Y
         sec
         sbc i0
-        cmp #110
-        bcs +
-        ldx mode                ; (below the logo, on the title)
-        beq ++
         cmp #54
         bcs +
         lda #54
-        bne +
-++      lda #110
 +       cmp #184
         bcc +
         lda #184
@@ -4355,27 +4388,12 @@ hudcol  !fill 5,3
         !fill 5,3
         !fill 3,1
         !fill 5,3
-msgs    !word m0,m1,m2,m3,m4,m5,m6,m7,m9,m10
+msgs    !word m5,m6,m9,m10
 m9      !byte 1,15,3
         !text "your score"
         !byte $ff
 m10     !byte 13,13,7
         !text "new hi score"
-        !byte $ff
-m1      !byte 11,8,3
-        !text "a d or joystick 2   run"
-        !byte $ff
-m2      !byte 12,8,3
-        !text "mouse in port 1     aim"
-        !byte $ff
-m3      !byte 13,8,3
-        !text "buttons  fire   smart bomb"
-        !byte $ff
-m7      !byte 14,8,3
-        !text "space or fire 2    dive"
-        !byte $ff
-m4      !byte 16,13,7
-        !text "click to start"
         !byte $ff
 m5      !byte 11,16,1
         !text "wave "
@@ -4383,6 +4401,43 @@ m5      !byte 11,16,1
 m6      !byte 11,15,1
         !text "game over"
         !byte $ff
+; ---- where the packed title is kept (see titlescr): odd corners of pages 2, 3, 5 and 7, the ends of
+;      the program's own parts, some of the colour map, the 24 columns to the right of each row
+;      of the sky, and the 64th byte of nearly every sprite, which the VIC ignores
+!macro gaps .what {
+        +gap $0296,66,1,.what
+        +gap $0300,64,1,.what
+        +gap $024a,54,1,.what
+        +gap $0399,47,1,.what
+        +gap $03d6,42,1,.what
+        +gap $05d5,43,1,.what
+        +gap $0736,34,1,.what
+        +gap PACKED+BROOM,202,1,.what
+        +gap PACKED+BROOM+202,202,1,.what
+        +gap $c762,58,1,.what
+        +gap BGCOL+17*40,240,1,.what
+        +gap BGCOL+24*40,64,1,.what
+        +gap TG1,TN1/2,1,.what
+        +gap TG1+TN1/2,TN1/2,1,.what
+        +gap TG2,TN2,1,.what
+        +gap TG3,TN3,1,.what
+        +gap TG4,TN4,1,.what
+        +gap TG5,TN5,1,.what
+        +gap WORLD+40,24,16,.what
+        +gap SPRITES+63,1,170,.what
+        +gap SPRITES+193*64+63,1,14,.what
+}
+!macro gap .at,.len,.n,.what {
+        !if .what = 0 { !byte <.at } else { !if .what = 1 { !byte >.at } else { !if .what = 2 { !byte .len } else { !byte .n } } }
+}
+gaplo   +gaps 0
+gaphi   +gaps 1
+gapln   +gaps 2
+gapcn   +gaps 3
+NGAPS   = gaphi-gaplo
+TPACKED = CITYA
+BROOM   = 1900                  ; and for the mothership
+TROOM   = 2640                  ; (all of them together)
 rowlo   !for .r,0,24 { !byte <(SCREEN+.r*40) }
 rowhi   !for .r,0,24 { !byte >(SCREEN+.r*40) }
 wrowlo  !for .r,0,24 { !byte <(WORLD+.r*64) }
@@ -4398,8 +4453,9 @@ cityrhi !byte 0
 
 !source "build/clip.inc"
 !source "build/cities.inc"
-!source "title3.asm"
 CODE_END
+TG1
+TN1 = WORLD-TG1
 !if * > WORLD { !error "code too long" }
 
 *=WORLD
@@ -4654,14 +4710,14 @@ setnote ldx #5                  ; A = note, Y = which voice: from the top octave
         sta $d401,y
         rts
 
-LOGO    !bin "build/logo.bin"
 !source "jetaim.asm"
 !source "score.asm"
-!source "title1.asm"
+TG2
+TN2 = CHARSET-TG2
 !if * > CHARSET { !error "words and tune too long" }
 *=CHARSET
         !fill 512,0
-        !bin "build/logochars.bin"
+        !fill 128,0
         !fill 384,0
         !bin "build/bgchars.bin"
 *=SCREEN
@@ -4670,9 +4726,9 @@ LOGO    !bin "build/logo.bin"
         !bin "build/sprites.bin"
 *=SCROLLER
 !source "build/scroll.inc"
-!source "title2.asm"
-
+TG3
 !align 255,0
+TN3 = *-TG3
 ; which bits to keep of the background under each shape byte
 masktab !for .n,0,255 {
         !byte (((.n&$c0)=0)*-1&$c0)|(((.n&$30)=0)*-1&$30)|(((.n&$0c)=0)*-1&$0c)|(((.n&3)=0)*-1&3)
@@ -4689,7 +4745,8 @@ sinBh   !for .n,0,127 { !byte >int(64.0*44.0*sin(.n*PI2)) }
 nrow    !fill 56,0              ; near buildings in this row
 midl    !fill 17,0              ; the middle patterns in it
 !source "build/sayings.inc"
-!source "title4.asm"
+TG4
+TN4 = VOICE-TG4
 !if * > VOICE { !error "city builder too long" }
 *=VOICE
 !source "build/tables2.inc"
@@ -4698,7 +4755,6 @@ midl    !fill 17,0              ; the middle patterns in it
 VOICE_END
 !source "build/tables.inc"
 !source "jet.asm"
-!source "title5.asm"
 
 ; ============================================================================
 ;  The red ships' beam: stop, charge for half a second, take aim, fire.
@@ -4933,6 +4989,9 @@ showbeam                        ; Y = bank. Sprite 1 for this frame
         sta sh_c+1,y
         sta bcol
         rts
+TG5
+TN5 = CITYA-TG5
+!if 408+404+304+184+TN1/2*2+TN2+TN3+TN4+TN5+16*24 < TROOM { !error "not enough room for the title" }
 !if * > CITYA { !error "program too long" }
 *=CITYA
 ; ---- setting up, done once
@@ -5091,7 +5150,6 @@ boot
         sta potx
         lda $d41a
         sta poty
-        jsr scatter             ; (title6.asm)
         jsr make_shifts
         ldx #0                  ; put the packed boss program in its place
 -
@@ -5101,6 +5159,13 @@ boot
         }
         inx
         bne -
+        lda #<TLOAD             ; deal the packed title out into the gaps
+        sta src
+        lda #>TLOAD
+        sta src+1
+        ldx #src
+        ldy #dst
+        jsr deal
         jmp go
 
 make_shifts                     ; page 0: shapes as they are. Pages 1-6: shifted 1, 2, 3
@@ -5125,9 +5190,11 @@ make_shifts                     ; page 0: shapes as they are. Pages 1-6: shifted
         cpx #160
         bne -
         rts
-!source "title6.asm"
+TLOAD
+!ifndef FIRST { !bin "build/title.pck" }
+        !fill TROOM-(*-TLOAD),0
 EXTRA   !bin "build/extra.bin"
 PACKLOAD
 !ifndef FIRST { !bin "build/boss.pck" }
-        !fill 2304-(*-PACKLOAD),0
-!if PACKED+2304 > KEYM { !error "no room for the boss" }
+        !fill BROOM-(*-PACKLOAD),0
+!if PACKED+BROOM > KEYM { !error "no room for the boss" }

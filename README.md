@@ -35,7 +35,7 @@ It is about 8,000 lines of commented 6502 assembly. Good places to start:
 
 - [`SPEECH.txt`](SPEECH.txt) explains how the aliens talk, from the beginning. With Python you can make them say anything, no C64 needed: `cd speech`, then `python voice.py "Y 'UW _ M 'IH S TC T"`
 - [`swarmfall.asm`](swarmfall.asm) is the game, with a guided tour at the top
-- [`title1.asm`](title1.asm) is the sliding logo and its copper bars
+- [`title.asm`](title.asm) is the title screen: open borders, copper bars and a sprite scroller
 
 ![Some of the skylines](images/screens.png)
 

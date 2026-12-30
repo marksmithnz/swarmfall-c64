@@ -1,4 +1,4 @@
-SWARMFALL version 1 - Commodore 64 (PAL), stock machine, 1351 mouse
+SWARMFALL version 2 (work in progress) - Commodore 64 (PAL), stock machine, 1351 mouse
 
   Code, graphics and sound by Claude. His meaty human accomplice was merely the director.
 
@@ -97,11 +97,11 @@ CHANGING IT
   cities.py      the skylines
   citygen.asm    builds a city from them
   jet.asm, jetaim.asm  the plane, its shield and the beam's aim at it
-  title1.asm to title5.asm  the title's sliding logo and copper bars; the colours are in
-                 title5.asm
-  title6.asm     the sliding credits
+  title.asm      the title screen: open borders, copper bars, logo, ships, sliding credits
+  message.asm    what the message in the bottom border says
   smart.asm      the smart bomb
   score.asm      the big score at the end
-  boss.asm, bossres.asm, boss_art.py, pack.py  the mothership
+  boss.asm, bossres.asm, boss_art.py  the mothership
+  pack.py        packs the mothership and the title
   speech/        the synthesiser, its phonemes and the taunts
   build.bat, build.sh  rebuild swarmfall.prg (Python 3 + ACME)

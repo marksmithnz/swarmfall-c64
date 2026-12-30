@@ -48,65 +48,6 @@ bossoff lda bossOn              ; back to the title in the middle of a fight
         sta bossOn
 ++      rts
 
-unpack  lda #<PACKED            ; see pack.py
-        sta src
-        lda #>PACKED
-        sta src+1
-        lda #<BOSSRUN
-        sta dst
-        lda #>BOSSRUN
-        sta dst+1
-uploop  ldy #0
-        lda (src),y
-        beq updone
-        inc src
-        bne +
-        inc src+1
-+       tax
-        bmi +
--       lda (src),y             ; X bytes as they are
-        sta (dst),y
-        iny
-        dex
-        bne -
-        tya
-        jsr upsrc
-        bcc updst               ; (always)
-+       lda (src),y             ; X-125 bytes seen before
-        sta t0
-        lda dst
-        clc
-        sbc t0
-        sta bgp
-        lda dst+1
-        sbc #0
-        sta bgp+1
-        txa
-        sec
-        sbc #125
-        tax
--       lda (bgp),y
-        sta (dst),y
-        iny
-        dex
-        bne -
-        lda #1
-        jsr upsrc
-updst   tya
-        clc
-        adc dst
-        sta dst
-        bcc uploop
-        inc dst+1
-        bne uploop
-upsrc   clc
-        adc src
-        sta src
-        bcc updone
-        inc src+1
-        clc
-updone  rts
-
 ; ---- the city's top row shows only the far skyline, so one line of characters does for it:
 ;      A = camera position -> Y = where in it column 0 starts
 rowzk   sta rzs+1
