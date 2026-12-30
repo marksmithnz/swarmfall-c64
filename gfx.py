@@ -54,18 +54,12 @@ for left in (0,1):
 for left in (0,1):
     for n in range(8): pair('SPR_ROLL',F(roll(n),left))
 # ---- gun and arms: 25 angles, 0=right 12=straight up 24=left
-gun_ox=[];gun_oy=[];muz_x=[];muz_y=[];tr=[]
+gun_ox=[];gun_oy=[];muz_x=[];muz_y=[]
 for i in range(25):
     a=math.radians(i*7.5); ca,sa=math.cos(a),-math.sin(a)
     g,ox,oy=gun(i); pair('SPR_GUN',g); gun_ox.append(ox);gun_oy.append(oy)
     muz_x.append(round(16*ca)); muz_y.append(round(16*sa))
-    st=set()
-    for y in range(-30,31):
-        for x in range(-30,31):
-            u=x*ca+y*sa; v=-x*sa+y*ca
-            if abs(u)<=9 and abs(v)<=(.9 if abs(u)<6 else .5): st.add((x,y))
-    tr.append(hires({(x+12,y+10) for x,y in st}))
-for t in tr: add('SPR_TRACER',t)
+for t in range(25): add('SPR_TRACER',bytes(63))   # two for the laser, which draws itself; the rest are free
 
 # ---- aliens, 4 frames each
 for f in range(4):

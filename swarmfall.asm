@@ -422,6 +422,7 @@ fsp      = $02e8
 fsc      = $02f0
 fsmsb    = $02f8
 fsen     = $02f9
+trsp     = $034d           ; the laser's sprite: ZAP or ZAP+1
 rollT    = $0340           ; 0, or how many frames into a roll
 rollD    = $0341           ; 0 right 1 left
 rollC    = $0342           ; rest between rolls
@@ -779,6 +780,8 @@ titlescr
         lda #0
         sta mode
         sta bigall
+        lda #ZAP
+        sta trsp
         lda #SMART_BOMBS
         sta bombs
         lda #SHIELDS
@@ -1720,10 +1723,126 @@ shooting
         clc
         adc #1
         sta trdy
-        ldx target
+        jsr drawline
+drawend ldx target
         bpl +
         jmp shoot_bomb
 +
+; Draw the laser: a short straight line, in the direction trdx,trdy, through the middle of a sprite.
+; It takes turns with two sprites, so as not to draw in the one on show. This is Bresenham's
+; method, from the middle outwards, two dots at a time: a step along whichever way is longer,
+; and one along the other whenever enough has been saved up for it.
+ZAP     = SPR_TRACER+1          ; (an even number)
+zxa     = shp                   ; the dot ahead, and the one behind
+zxb     = shp+1
+zya     = bgp
+zyb     = bgp+1
+drawline
+        lda trsp
+        and #1
+        eor #ZAP+1              ; the other one
+        sta trsp
+        lsr
+        lda #0
+        ror
+        lsr
+        ora #<($4000+ZAP*64)
+        sta dst
+        sta zc1+1               ; wipe it, three bytes at a time
+        clc
+        adc #21
+        sta zc2+1
+        adc #21
+        sta zc3+1
+        lda #>($4000+ZAP*64)
+        sta dst+1
+        ldx #20
+        lda #0
+zc1     sta $4000+ZAP*64,x
+zc2     sta $4000+ZAP*64,x
+zc3     sta $4000+ZAP*64,x
+        dex
+        bpl zc1
+        sec
+        sbc trdy
+        sta t1                  ; up (it never points down)
+        ldx #$e6                ; inc: ahead is to the right...
+        ldy #$c6                ; dec
+        lda trdx_lo
+        bpl +
+        eor #$ff
+        clc
+        adc #1
+        ldx #$c6                ; ...or to the left
+        ldy #$e6
++       stx zinc
+        sty zdec
+        sta t0                  ; across
+        cmp t1
+        bcs +
+        ldx t1                  ; t0 = the longer
+        stx t0
+        sta t1
++       ror t5                  ; bit 7: across is
+        lda #12
+        sta zxa
+        sta zxb
+        lda #10
+        sta zya
+        sta zyb
+        lda t0
+        lsr
+        sta t4                  ; saved up so far
+        cmp t1
+        lda #9                  ; slanting ones need fewer steps
+        bcs +
+        lda #7
++       sta t3
+zstep   ldx zxa
+        ldy zya
+        lda times3,y
+        clc
+        adc dotbyte,x
+        tay
+        lda (dst),y
+        ora dotbits,x
+        sta (dst),y
+        ldx zxb
+        ldy zyb
+        lda times3,y
+        clc
+        adc dotbyte,x
+        tay
+        lda (dst),y
+        ora dotbits,x
+        sta (dst),y
+        lda t4
+        clc
+        adc t1
+        cmp t0
+        bcc +
+        sbc t0
++       sta t4                  ; carry: time for a step the short way
+        lda t5
+        bmi +
+        dec zya                 ; up is the long way
+        inc zyb
+        bcs zinc
+        bcc ++
++       bcc zinc                ; across is
+        dec zya
+        inc zyb
+zinc    inc zxa                 ; (or dec, inc)
+zdec    dec zxb
+++      dec t3
+        bne zstep
+        rts
+times3  !for .y,0,20 { !byte .y*3 }
+dotbyte !for .x,0,23 { !byte .x/8 }
+dotbits !for .x,0,23 {          ; two dots wide, where the byte allows
+        !byte (($c0 >> (.x & 7)) & 255)
+        }
+
 ; ship X has been hit: one off its strength, and if that was the last, down it goes
 hitone  dec ahp,x
         beq kill
@@ -2765,12 +2884,7 @@ build_sky
         beq +
         lda #7
         sta sh_c+1,y
-        lda aim
-        cmp #24                 ; (the same as 0)
-        bcc +++
-        lda #0
-+++     clc
-        adc #SPR_TRACER
+        lda trsp
         sta sh_p+1,y
         lda trx_lo
         sec
@@ -4424,7 +4538,8 @@ m6      !byte 11,15,1
         +gap TG4,TN4,1,.what
         +gap TG5,TN5,1,.what
         +gap WORLD+40,24,16,.what
-        +gap SPRITES+63,1,170,.what
+        +gap SPRITES+63,1,145,.what
+        +gap SPRITES+165*64,64,5,.what
         +gap SPRITES+193*64+63,1,14,.what
 }
 !macro gap .at,.len,.n,.what {
@@ -4991,7 +5106,7 @@ showbeam                        ; Y = bank. Sprite 1 for this frame
         rts
 TG5
 TN5 = CITYA-TG5
-!if 408+404+304+184+TN1/2*2+TN2+TN3+TN4+TN5+16*24 < TROOM { !error "not enough room for the title" }
+!if 408+404+304+159+320+TN1/2*2+TN2+TN3+TN4+TN5+16*24 < TROOM { !error "not enough room for the title" }
 !if * > CITYA { !error "program too long" }
 *=CITYA
 ; ---- setting up, done once
