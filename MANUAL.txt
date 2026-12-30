@@ -72,10 +72,6 @@ SMART BOMBS
   (the bomb in the panel is red until then). The cargo plane's parachute sometimes
   carries a smart bomb, the red one, instead of a shield.
 
-FOR TESTING
-  Type TEST on the title screen and his shields never run out. Type it again to stop.
-  It is cheatkeys in score.asm, easy to take out later.
-
 THE MOTHERSHIP
   She comes at wave 10, 15, 20 and every fifth wave after that, with 3, then 5, then 7
   weapon pods. The round ones charge and fire beams like the red ships; the green ones drop
@@ -105,7 +101,7 @@ CHANGING IT
                  title5.asm
   title6.asm     the sliding credits
   smart.asm      the smart bomb
-  score.asm      the big score at the end, and the cheat
+  score.asm      the big score at the end
   boss.asm, bossres.asm, boss_art.py, pack.py  the mothership
   speech/        the synthesiser, its phonemes and the taunts
   build.bat, build.sh  rebuild swarmfall.prg (Python 3 + ACME)

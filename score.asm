@@ -1,5 +1,5 @@
 ; ============================================================================
-;  Game over: his score in big figures. And the cheat, for testing: type TEST on the title
+;  Game over: his score in big figures.
 ; ============================================================================
 bigscore
         ldx #2                  ; six digits
@@ -78,41 +78,15 @@ bsdig   lda digs,x
         inx
         cpx #SCOREROW+5
         bne bsrow
-        lda #9
+        lda #8
         jsr print
         lda newbest
         beq +
-        lda #10
+        lda #9
         jmp print
 +       rts
 bscols  !byte 1,7,7,3,3,5,4,2
 
-cheatkeys                       ; T, E, S, T one after another
-        ldx cheatp
-        lda in_keys
-        and cheatseq,x
-        beq +
-        inx
-        stx cheatp
-        cpx #4
-        bne +
-        lda #0
-        sta cheatp
-        lda cheat
-        eor #1
-        sta cheat
-        lda #7
-        jsr sfx1
-; "cheat on", or a blank line
-showcheat
-        lda #15
-        jsr clear_row
-        lda cheat
-        beq +
-        lda #8
-        jmp print
-+       rts
-cheatseq !byte $80,$40,$20,$80
 ; 3 x 5 figures, a row of each at a time, lowest bit on the left
 bigfont !byte 7,2,7,7,5,7,7,7,7,7
         !byte 5,3,4,4,5,1,1,4,5,5

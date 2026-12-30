@@ -266,7 +266,6 @@ logoW    = $96             ; the ripple, and the colours
 logoC    = $97
 lgold    = $a0             ; +0, 8, 16, 24: what each row of the logo shows now
 in_bomb  = $86
-in_keys  = $87
 bombs    = $88
 bombT    = $89
 bombOld  = $8a
@@ -277,8 +276,6 @@ jetK     = $8e
 shK      = $8f
 flT      = $90
 citysky  = $91
-cheat    = $92
-cheatp   = $93
 newbest  = $94
 sh_x     = $0520           ; the first use of each sprite, set up at the top
 sh_y     = $0540
@@ -557,8 +554,7 @@ slowx   lda #0
         bcc ++
         jsr enter_title
 ++      jmp m_common
-m_title jsr cheatkeys
-        jsr new_press
+m_title jsr new_press
         bcc +
         jsr new_game
 +       jmp m_common
@@ -863,7 +859,6 @@ enter_title
         jsr print
         lda #7
         jsr print
-        jsr showcheat
         lda #4
         sta maxOn
         lda #255
@@ -2578,10 +2573,8 @@ hurt    lda mode                ; preserves X
         sta invuln
         lda lives
         beq fatal
-        lda cheat
-        bne +
         dec lives               ; the shield takes it
-+       lda #1
+        lda #1
         sta flareT
         lda #10
         jsr sfx1
@@ -4094,10 +4087,6 @@ mxok    lda $d41a
         sta $dc00
         lda $dc01
         eor #$ff
-        sta i0
-        and #$60                ; (E and S, for the cheat)
-        sta i2
-        lda i0
         and #4
         ora in_left
         sta in_left
@@ -4105,12 +4094,6 @@ mxok    lda $d41a
         sta $dc00
         lda $dc01
         eor #$ff
-        sta i0
-        and #$40                ; (T)
-        asl
-        ora i2
-        sta in_keys
-        lda i0
         and #4
         ora in_right
         sta in_right
@@ -4372,10 +4355,7 @@ hudcol  !fill 5,3
         !fill 5,3
         !fill 3,1
         !fill 5,3
-msgs    !word m0,m1,m2,m3,m4,m5,m6,m7,m8,m9,m10
-m8      !byte 15,15,5
-        !text "cheat on"
-        !byte $ff
+msgs    !word m0,m1,m2,m3,m4,m5,m6,m7,m9,m10
 m9      !byte 1,15,3
         !text "your score"
         !byte $ff
