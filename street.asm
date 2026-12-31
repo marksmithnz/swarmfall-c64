@@ -105,69 +105,6 @@ debris  jsr random              ; something comes down on the street
         lda #2
         jmp sfx1
 
-ping    lda #6                  ; he has hit a shield: X = the pod
-        sta aflash,x
-        lda #10
-        jsr sfx1
-        jsr random
-        cmp #86                 ; one in three comes back at him
-        bcs pret
-        ldy #NP-1               ; (one at a time)
--       lda pst,y
-        cmp #2
-        beq pret
-        dey
-        bpl -
-        lda #2
-        jsr launch
-        ldy #0                  ; it is on its way for some thirty frames, so a step each time
-        lda plx_lo              ; it has saved up 256 times the distance is about right
-        sec
-        sbc apxl,x
-        sta t0
-        lda plx_hi
-        sbc apxh,x
-        bcs +
-        ldy #$fe
-        eor #$ff
-        pha
-        lda t0
-        eor #$ff
-        sta t0
-        pla
-+       beq +
-        lda #$ff
-        sta t0
-+       lda t0
-        sta rbinc
-        sty rbdir
-        lda #128
-        sta rbacc
-pret    rts
-rbacc   !byte 0                 ; a shot on its way back: see ping
-rbinc   !byte 0
-rbdir   !byte 0
-
-; Steer a shot on its way back. It is one of the lasers the swarm uses, but it slants: it steps
-; sideways a column whenever enough has been saved up
-boltstep
-        ldx #NP-1
--       lda pst,x
-        cmp #2
-        bne +
-        lda #3                  ; slower than theirs: there is time to dive
-        sta pvh,x
-        lda rbacc
-        clc
-        adc rbinc
-        sta rbacc
-        bcc +
-        lda pcol,x
-        adc rbdir               ; (carry is set: 0 = right, $fe = left)
-        sta pcol,x
-+       dex
-        bpl -
-        rts
 jolt    ; an earthquake throws his aim about
         jsr random
         and #7

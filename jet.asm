@@ -6,6 +6,7 @@ JETS    = NX                    ; three places for the plane, and one for the sh
 SHD     = NX+3
 ; once a frame: the plane, and whatever hangs from its parachute
 jets    jsr smart
+        jsr boltstep
         lda jetOn
         bne jetfly
         lda smreq               ; called for?
@@ -195,6 +196,7 @@ shield  lda scS                 ; a scuttler, falling? (scuttle.asm)
         bcs shgone
         lsr
         lsr
+        clc                     ; (or its last picture is the one after it: a red ship)
         adc #SPR_BOOM
         sta apic+SHD
         lda #7

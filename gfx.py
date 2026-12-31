@@ -59,7 +59,7 @@ for i in range(25):
     a=math.radians(i*7.5); ca,sa=math.cos(a),-math.sin(a)
     g,ox,oy=gun(i); pair('SPR_GUN',g); gun_ox.append(ox);gun_oy.append(oy)
     muz_x.append(round(16*ca)); muz_y.append(round(16*sa))
-for t in range(5): add('SPR_TRACER',bytes(63))    # drawn as the game runs: 1-2 the laser, 3-4 rubble
+for t in range(5): add('SPR_TRACER',bytes(63))    # drawn as the game runs: 0 a shot on its way back, 1-2 the laser, 3-4 rubble
 # ---- scuttler: falling, opening up, and two of running
 SC=["....ss","...soo","..sook","..sook","..sooo","..kkkk","..sooo","..sooo","...soo","....ss",".....k",".....k"]
 add('SPR_SCUT',mc(mirror(SC,9)))

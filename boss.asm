@@ -851,7 +851,6 @@ extras  lda bossOn
         bcs +
         rts
 +
-        jsr boltstep
 ; ---- earthquakes. First a rumble, then it throws his aim about
         lda qS
         beq qwait

@@ -1720,7 +1720,7 @@ drawend lda #FIRE_DELAY+16
         jmp shoot_bomb
 ; ship X has been hit: one off its strength, and if that was the last, down it goes
 hitone
-podsh   cpx #$ff                ; (the pod with a shield: this number is changed. See ping in street.asm)
+podsh   cpx #$ff                ; (the pod with a shield: this number is changed. See bounce.asm)
         bne +
         jmp ping
 +       dec ahp,x
@@ -1824,7 +1824,7 @@ drawline
         and #1
         eor #ZAP+1              ; the other one
         sta trsp
-        jsr wipe
+drawin  jsr wipe                ; (or in sprite A)
         ldy trdx_lo
         lda trdy
         beq +
@@ -3650,11 +3650,11 @@ merge   ldy t5                  ; otherwise mix shape and background
         lda t0
         cmp #BLANK
         bne +
-        !for .n,0,7 {           ; over empty sky: just the shape
-        ldy #.n
-        lda (shp),y
+        ldy #7                  ; over empty sky: just the shape
+-       lda (shp),y
         sta (dst),y
-        }
+        dey
+        bpl -
         rts
 +       asl
         asl
@@ -3668,20 +3668,21 @@ merge   ldy t5                  ; otherwise mix shape and background
         lsr
         ora #>CHARSET
         sta src+1
-        !for .n,0,7 {           ; unrolled for speed
-        ldy #.n
-        lda (shp),y
+        ldy #7
+-       lda (shp),y
         bne +
         lda (src),y
         sta (dst),y
-        jmp ++
+        dey
+        bpl -
+        rts
 +       tax
         lda (src),y
         and masktab,x
         ora (shp),y
         sta (dst),y
-++
-        }
+        dey
+        bpl -
         rts
 
 
@@ -4558,7 +4559,6 @@ m6      !byte 11,15,1
         +gap WORLD+40,24,16,.what
         +gap SPRITES+63,1,145,.what
         +gap SPRITES+165*64,64,5,.what
-        +gap SPRITES+145*64,64,1,.what
         +gap CHARSET+28*8,32,1,.what
         +gap CHARSET+58*8,48,1,.what
         +gap CHARSET+10*8,24,1,.what
@@ -4595,6 +4595,7 @@ cityrhi !byte 0
 
 !source "build/clip.inc"
 !source "build/cities.inc"
+!source "bounce.asm"
 CODE_END
 TG1
 TN1 = WORLD-TG1
@@ -5142,7 +5143,7 @@ showbeam                        ; Y = bank. Sprite 1 for this frame
         rts
 TG5
 TN5 = CITYA-TG5
-!if 350+75+72+MISCN+672+154+384+120+TN1/2*2+TN2+TN3+TN4/2*2+TN5+16*24 < TROOM { !error "not enough room for the title" }
+!if 350+75+72+MISCN+672+154+320+120+TN1/2*2+TN2+TN3+TN4/2*2+TN5+16*24 < TROOM { !error "not enough room for the title" }
 !if * > CITYA { !error "program too long" }
 *=CITYA
 ; ---- setting up, done once

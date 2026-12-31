@@ -15,3 +15,4 @@
 
 ## To do
 - New alien types for later waves
+- **Tidy the memory layout** when nothing is growing any more: related things together in blocks, and a memory map in the docs
