@@ -224,9 +224,9 @@ cbsky   lda bossOn
 skipwave
         lda cheat
         and in_skip
-        bpl +
+        bpl skx
         lda wavesOn
-        beq +
+        beq skx
         lda #0
         sta toSpawn
         ldx in_roll             ; N and SPACE: he gives up
@@ -236,4 +236,4 @@ skipwave
 -       sta ast,x
         dex
         bpl -
-+       rts
+skx     rts
