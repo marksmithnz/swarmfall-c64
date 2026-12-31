@@ -103,8 +103,7 @@ THE MOTHERSHIP
   second earlier, so keep moving. Beating her is worth 3000 points and a shield.
   One pod at a time has a shield, very often the one you are aiming at. It flickers first.
   Shots do nothing to it, and one in three comes back as a line, at the place where he
-  was standing when it bounced: keep moving, or roll. BOLTT in bounce.asm is how many
-  frames it takes to get there. A smart bomb
+  was standing when it bounced: keep moving, or roll. A smart bomb
   bursts it. Now and then the ground shakes: first a rumble, then your aim is thrown about.
   Her end is five seconds of explosions with bright flashes that fill the screen. Take care
   if flashing pictures affect you: set DET and the fade table in boss.asm to tone it down.

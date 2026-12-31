@@ -60,7 +60,7 @@ ping    lda #6                  ; he has hit a shield: X = the pod
         lda #BOLTT
         sta rbT
 pret    rts
-BOLTT   = 16
+BOLTT   = 16                    ; (goes with the four shifts above: 8 needs three, 32 needs five)
 rbT     !byte 0                 ; a shot on its way back: frames to go,
 rbx     !byte 0,0,0             ; place (in 256ths of a dot)
 rby     !byte 0,0
