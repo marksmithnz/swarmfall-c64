@@ -268,6 +268,7 @@ twdone  lda #0
 +       sta sine,y
         iny
         bne -
+        jsr showcheat
         jsr mkfill
         jsr tlogic
         jsr tpaint
@@ -517,9 +518,48 @@ iend    lda #$1b
         lda #$10
         sta $d016
         jsr read_input
+        jsr cheatkey
         jsr sound
         inc tfr
         rts
+
+; ---- somebody typing CHEATER? Is the next letter of it down?
+cheatkey
+        ldx cheatp
+        lda ckrow,x
+        sta $dc00
+        lda $dc01
+        and ckbit,x
+        bne +
+        inc cheatp
+        cpx #6
+        bne +
+        lda cheat               ; all of it: on, or off again
+        eor #$ff
+        sta cheat
+        lda #0
+        sta cheatp
+        lda #7
+        jsr sfx1
+        jsr showcheat
++       lda #$7f                ; (the mouse needs this)
+        sta $dc00
+        rts
+showcheat
+        ldx #6
+-       lda #BLANK
+        bit cheat
+        bpl +
+        lda cktext,x
++       sta TSC+15*40+16,x
+        lda #7
+        sta COLRAM+15*40+16,x
+        dex
+        bpl -
+        rts
+ckrow   !byte $fb,$f7,$fd,$fd,$fb,$fd,$fb
+ckbit   !byte $10,$20,$40,$04,$40,$40,$02
+cktext  !scr "cheater"
 
 ; ---- KERNEL. For each line of the logo and bars, four things change: the sideways scroll, the
 ;      background, the border and the colour of the letters. The first has to wait until the VIC

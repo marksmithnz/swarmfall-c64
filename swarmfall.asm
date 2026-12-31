@@ -281,6 +281,10 @@ shK      = $8f
 flT      = $90
 citysky  = $91
 newbest  = $94
+cheat    = $92             ; $ff: somebody typed CHEATER on the title
+cheatp   = $93             ; how much of it they have typed
+in_skip  = $87             ; N
+saycheat = $95             ; they mean to complain about it
 sh_x     = $0520           ; the first use of each sprite, set up at the top
 sh_y     = $0540
 sh_p     = $0560
@@ -1074,6 +1078,7 @@ next_wave
         jmp sfx1
 
 run_wave
+        jsr skipwave
         ldx #$ff                ; what should be ready to say? On his last life it is the
         lda lives               ; shout, except near the end of a wave: then a taunt for
         ora wantT               ; the next one
@@ -1084,7 +1089,7 @@ run_wave
         cmp #4
         bcc +
 rwshout ldx #GAMEOVER
-+       stx spneed
++       jsr setneed
         lda wantT
         beq ++
         lda cbuild
@@ -1096,7 +1101,7 @@ rwshout ldx #GAMEOVER
         lda alive               ; playing the voice takes 40% of the processor: wait for a
         cmp #QUIET              ; gap in the action, or give up after 4 seconds
         bcs ++
-        lda spwas
+        jsr canspeak
         bpl ++
         jsr speak
         bcc ++
@@ -1248,7 +1253,8 @@ add_score                       ; X = 0 scout 1 fighter 2 heavy 3 bomb 4 bomber
         inc lives
         lda #7
         jsr sfx1
-+       ldx #0                  ; new high score?
++       ldx cheat               ; new high score? Not for cheats
+        bne +
 -       lda score,x
         cmp hiscore,x
         bcc +
@@ -2724,7 +2730,7 @@ hurt    lda mode                ; preserves X
         sta invuln
         lda lives
         beq fatal
-        dec lives               ; the shield takes it
+        jsr losehit             ; the shield takes it
         lda #1
         sta flareT
         lda #10
@@ -4225,6 +4231,11 @@ mxok    lda $d41a
         eor #$ff
         and #2
         sta in_pause
+        lda #$ef                ; N
+        sta $dc00
+        lda $dc01
+        eor #$ff
+        sta in_skip
         lda #0                  ; SPACE shares its line with the mouse button, so it is
         sta $dc02               ; read backwards: pull the row low, look at the column.
         sta $dc01               ; That works even while the button is held.
@@ -4493,7 +4504,11 @@ m6      !byte 11,15,1
         +gap $03d6,42,1,.what
         +gap $05d5,43,1,.what
         +gap $0736,34,1,.what
-        +gap PACKED+BROOM,104,1,.what
+        +gap PACKED+BROOM,128,1,.what
+        +gap $fdb5,75,1,.what
+        +gap $0200,40,1,.what
+        +gap $0620,32,1,.what
+        +gap MISC_END,MISCN,1,.what
         +gap $c762,58,1,.what
         +gap SHIFTED+0*256+$a0,96,1,.what
         +gap SHIFTED+1*256+$a0,96,1,.what
@@ -4527,8 +4542,8 @@ gapln   +gaps 2
 gapcn   +gaps 3
 NGAPS   = gaphi-gaplo
 TPACKED = CITYA
-BROOM   = 2200                  ; and for the mothership
-TROOM   = 2750                  ; (all of them together)
+BROOM   = 2176                  ; and for the mothership
+TROOM   = 2832                  ; (all of them together)
 rowlo   !for .r,0,24 { !byte <(SCREEN+.r*40) }
 rowhi   !for .r,0,24 { !byte >(SCREEN+.r*40) }
 wrowlo  !for .r,0,15 { !byte <(WORLD+.r*64) }
@@ -4769,6 +4784,7 @@ gt2     !byte 0
 !source "scuttle.asm"
 !source "bomber.asm"
 MISC_END
+MISCN = SHAPES-MISC_END
 !if * > SHAPES { !error "panel, scuttlers and bomber too long" }
 *=SHAPES
         !bin "build/shapes.bin"
@@ -5094,7 +5110,7 @@ showbeam                        ; Y = bank. Sprite 1 for this frame
         rts
 TG5
 TN5 = CITYA-TG5
-!if 408+104+672+154+384+120+TN1/2*2+TN2+TN3+TN4+TN5+16*24 < TROOM { !error "not enough room for the title" }
+!if 408+128+75+72+MISCN+672+154+384+120+TN1/2*2+TN2+TN3+TN4+TN5+16*24 < TROOM { !error "not enough room for the title" }
 !if * > CITYA { !error "program too long" }
 *=CITYA
 ; ---- setting up, done once

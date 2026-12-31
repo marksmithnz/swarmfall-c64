@@ -19,7 +19,10 @@ smart   lda bombT               ; five seconds between them
         bne +
         ldx bombs
         beq +
+        lda cheat
+        bne ++
         dec bombs
+++
         ldx #250
         stx bombT
         inc smreq

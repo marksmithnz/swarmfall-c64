@@ -10,6 +10,7 @@
 - Full height: the score panel is in the bottom border, the top border is open in play, and there is a row more sky
 - The bomber, from wave 5
 - The mothership's end: she shakes, breaks up and sinks, then a flash and a shockwave of colour out to the edges
+- A cheat: type CHEATER on the title
 
 ## To do
 - New alien types for later waves

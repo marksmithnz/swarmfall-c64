@@ -51,7 +51,15 @@ hud     lda wave
         inx
         cpx #3
         bne -
-        rts
+        lda cheat               ; no best score for cheats
+        beq +
+        ldx #5
+-       lda cheatx,x
+        sta want+6,x
+        dex
+        bpl -
++       rts
+cheatx  !text "cheat "
 hudbombs                        ; how many, and is one ready? Red until it is
         lda bombs
         ora #48
@@ -210,3 +218,22 @@ cbsky   lda bossOn
         rts
 +       lda #8+1
         rts
+
+; ---- for cheats: N skips the rest of a wave, or the next stage of the mothership. With SPACE it
+;      ends the game, which nothing else will
+skipwave
+        lda cheat
+        and in_skip
+        bpl +
+        lda wavesOn
+        beq +
+        lda #0
+        sta toSpawn
+        ldx in_roll             ; N and SPACE: he gives up
+        beq +
+        jmp fatal
++       ldx #NX-1
+-       sta ast,x
+        dex
+        bpl -
++       rts

@@ -93,3 +93,30 @@ bigfont !byte 7,2,7,7,5,7,7,7,7,7
         !byte 5,2,7,6,7,7,7,4,7,7
         !byte 5,2,1,4,4,4,5,2,5,4
         !byte 7,7,7,7,4,7,7,2,7,7
+
+; ---- "not fair! cheating!" They notice about one hit in eight
+losehit lda cheat
+        bne +
+        dec lives
+-       rts
++       jsr random
+        cmp #32
+        bcs -
+        sta saycheat            ; (0 now and then: then they did not)
+        rts
+setneed lda saycheat            ; run_wave: X = what should be ready to say. Or this, instead
+        beq +
+        ldx #CHEATING
++       stx spneed
+        rts
+canspeak                        ; minus if what is ready is a taunt, or this
+        lda spwas
+        cmp #CHEATING
+        bne +
+        ldx spst
+        cpx #2
+        bne +
+        ldx #0                  ; (it will be said now)
+        stx saycheat
+        dex
++       rts

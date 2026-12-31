@@ -101,6 +101,11 @@ THE MOTHERSHIP
   practise), PODHP in boss.asm how tough the pods are. She is drawn in PETSCII in
   boss_art.py.
 
+CHEATING (look away if you would rather find out for yourself)
+  Type CHEATER on the title screen, and again to stop. Shields and smart bombs never run
+  out. N skips to the next wave, or the mothership's next stage. N with SPACE gives up.
+  There is no best score for cheats, and the aliens may have something to say about it.
+
 THE VOICES
   The aliens taunt him as each wave begins and when he loses a shield. Talking takes 40% of
   the processor, so they wait for fewer than five ships in the sky (QUIET in swarmfall.asm),

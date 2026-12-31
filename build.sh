@@ -9,7 +9,7 @@ python3 speech/mkspeech.py
 acme -DFIRST=1 -l build/labels.txt swarmfall.asm
 acme boss.asm
 acme title.asm
-python3 pack.py boss 2200
-python3 pack.py title 2750
+python3 pack.py boss 2176
+python3 pack.py title 2832
 acme swarmfall.asm
 cp build/swarmfall.prg .
