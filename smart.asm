@@ -101,21 +101,6 @@ smx     rts
         rts
 flcol   !byte 0,9,2,8,10,7,7,1,1
 
-hudbombs                        ; the panel: how many, and is one ready?
-        lda #27
-        sta SCREEN+24*40+24
-        lda bombs
-        ora #48
-        sta SCREEN+24*40+25
-; the bomb in the panel is red until the next one is ready
-bombicon
-        lda #7
-        ldx bombT
-        beq +
-        lda #2
-+       sta COLRAM+24*40+24
-        rts
-
 street                          ; X = something in the air: it moves with the street
         ldy #0
         lda camd

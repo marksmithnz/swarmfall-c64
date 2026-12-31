@@ -65,6 +65,47 @@ tpic    = $af
         }
         inx
         bne -
+        ldx #159                ; the city goes up a row, as we have room for a panel of our own
+-       lda SCREEN+17*40,x
+        sta TSC+16*40,x
+        lda SCREEN+21*40,x
+        sta TSC+20*40,x
+        dex
+        cpx #$ff
+        bne -
+        ldx #39
+-       lda #ROADCOL
+        sta COLRAM+23*40,x
+        lda ptext,x
+        sta TSC+24*40,x
+        cmp #48
+        lda #3                  ; words
+        bcc +
+        lda #1                  ; figures
++       sta COLRAM+24*40,x
+        lda #8
+        sta COLRAM+16*40,x
+        dex
+        bpl -
+        ldx #0
+        ldy #0
+-       lda score,x
+        jsr hexhi
+        sta TSC+24*40+10,y
+        lda score,x
+        jsr hexlo
+        sta TSC+24*40+11,y
+        lda hiscore,x
+        jsr hexhi
+        sta TSC+24*40+24,y
+        lda hiscore,x
+        jsr hexlo
+        sta TSC+24*40+25,y
+        iny
+        iny
+        inx
+        cpx #3
+        bne -
         lda #$31                ; the game has sprites where !"#$%&'()*+,-./ should be
         sta $01
         ldx #0                  ; (and not all of the letters)
@@ -359,7 +400,7 @@ isky    lda #$10
         lda skycol+1
         sta $d021
         rts
-icity   ldx #0
+icity   ldx #6
         jsr waitx
         lda citycol+1
         sta $d023
@@ -368,7 +409,9 @@ iman    ldx #3                  ; gun outline, gun, body outline, body
         ldy #6
 -       lda bsx+2,x
         sta $d004,y
-        lda bsy+2,x
+        lda bsy+2,x             ; (the city is a row higher here)
+        sec
+        sbc #8
         sta $d005,y
         lda bsc+2,x
         sta $d029,x
@@ -391,15 +434,15 @@ iman    ldx #3                  ; gun outline, gun, body outline, body
         lda #%00111100
         sta $d015
         rts
-ihaze   ldx #2
+ihaze   ldx #7
         jsr waitx
         lda irqkind+2
         sta $d021
-        lda #LEG_Y
+        lda #LEG_Y-8
         sta $d009
         sta $d00b
         rts
-ilegs   ldx #3
+ilegs   ldx #8
         jsr waitx
         lda #SP+24
         sta TPTR+4
@@ -422,7 +465,8 @@ ipanel  ldx #7                  ; the message: half of it, then the panel, then 
         sta TPTR,x
         cpx #4
         bne +
-        jsr waitx               ; (4 happens to be the place in its table, too)
+        ldx #9
+        jsr waitx
         lda #$18
         sta $d016
         lda #0
@@ -1141,6 +1185,7 @@ copper  !byte 1,7,7,10,10,10,7,7,1,13,13,3,3,3,13,13    ; (16 long, and it goes 
 !ct scr
 !macro at .r,.c,.col { !byte >(TSC+.r*40+.c),<(TSC+.r*40+.c),.col }
 LOGO    !bin "build/logo.bin"
+ptext   !text "    score 000000     hi 000000          "
 words   +at 7,6,1
         !text "one man  one gun  a sky full",0
         +at 11,8,3

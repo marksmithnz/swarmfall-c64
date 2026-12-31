@@ -171,7 +171,7 @@ rgot    lda rSp
         sta bsc+6,x
         lda rXl
         sta bsx+6,x
-        lda #191
+        lda #199
         sta bsy+6,x
         lda bits+6,x
         ora bsen

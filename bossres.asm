@@ -79,7 +79,7 @@ snapbg  lda rowlo,y             ; ...or of any row during a fight, when the city
         adc t1
         sta bgp
         lda rowhi,y
-        adc #>(SNAP-SCREEN-640)
+        adc #>(SNAP-SCREEN-680)
         sta bgp+1
         ldy #0
         lda (bgp),y
@@ -98,7 +98,7 @@ cityrow0                        ; work it out
         rts
 dots0   !byte $e0,$70,$38,$1c,$0e,$07,$03,$01
 dots1   !byte 0,0,0,0,0,0,$80,$c0
-segy    !byte 67,109,151
-segv    !byte 66,108,150
+segy    !byte 75,117,159
+segv    !byte 74,116,158
 sege    !byte 0,2,6             ; where in the event list to begin
 beamcol !byte 1,7,1,10,1,7,10,2,2,2

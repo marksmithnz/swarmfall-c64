@@ -66,7 +66,22 @@ add('SPR_SCUT',mc(mirror(SC,9)))
 SB=["...soo","..sook",".sookk",".soooo",".kkkkk",".ssooo"]
 for legs in (["..s.ss",".s....","kk...."],["s.s..s",".s.s..","k...k."],[".ss.s.",".s...s",".k...k"]):
     add('SPR_SCUT',mc(mirror(SB+legs,12)))
-for t in range(16): add('SPR_FREE',bytes(63))     # scuttle.asm is here, and part of the packed title
+# ---- the bomber: two pictures, and one with its doors open
+BO=["....oo","...okk","..ookk","o.oooo","oooooo","okooks","oooook","ssoooo",".s.sss"]
+BOM=[BO+["...oss","....ss",".....s"],BO[:5]+["ooooks","okoook"]+BO[7:]+["...oss","....ss",".....s"],BO[:6]+["oookkk","ssokkk",".s.o.s","...o..","..oo.."]]
+# ---- the panel in the bottom border: eight sprites with the labels in their top rows. The program draws
+#      the figures below those
+LAB={'S':["111","100","111","001","111"],'C':["111","100","100","100","111"],'O':["111","101","101","101","111"],'R':["110","101","110","101","101"],
+'E':["111","100","110","100","111"],'H':["101","101","111","101","101"],'I':["1","1","1","1","1"],'B':["110","101","110","101","110"],'M':["10001","11011","10101","10001","10001"],
+'W':["10001","10001","10101","11011","10001"],'A':["111","101","111","101","101"],'V':["101","101","101","101","010"],'L':["100","100","100","100","111"],'D':["110","101","101","101","110"]}
+def label(t):
+    rows=['0'.join(LAB[c][y] for c in t).ljust(48,'0') for y in range(5)]
+    return [b''.join(int(r[p:p+24],2).to_bytes(3,'big') for r in rows)+bytes(48) for p in (0,24)]
+PAN=label('SCORE')+label('HI')+label('BOMB')[:1]+label('WAVE')[:1]+label('SHIELDS')
+for n in range(2): add('SPR_BOMBER',mc(mirror(BOM[n],4)))
+for d in PAN: add('SPR_PANEL',d)
+add('SPR_BOMBER3',mc(mirror(BOM[2],4)))
+for t in range(5): add('SPR_FREE',bytes(63))      # part of the packed title is here
 
 # ---- aliens, 4 frames each
 for f in range(4):
@@ -135,7 +150,8 @@ _chute=_drop[:10]+[_c.replace('x','.') for _c in ("...s.oo.s...","...soooos...",
 _i=[0b00001100,0b00010010,0b00111000,0b01011100,0b01111100,0b01111100,0b00111000,0]
 open('build/extra.bin','wb').write(bytes(mc(_bomb))[:63]+b'\0'+bytes(mc(_chute))[:63]+b'\0'+bytes(_i))
 
-# ---- background in four depths. Screen rows 0-15 are sky, 16-22 the city, 23 the road.
+# ---- background in four depths. Screen rows 0-16 are sky, 17-23 the city, 24 the road
+#      (which is row 23 of the map: the map leaves out row 16, as it is empty).
 #   road and near buildings  move with the camera
 #   middle buildings         half speed
 #   far skyline              quarter speed
@@ -167,11 +183,6 @@ rect(sky,0,80,256,8,3)
 rect(sky,0,184,256,8,2); rect(sky,0,184,256,2,3)
 for cx in range(64):
     if cx%3==0: rect(sky,cx*4+1,188,2,1,1)
-col=[8+random.choice([1,1,3,7]) for _ in range(640)]
-for cy in range(8):
-    for cx in range(30,40): col[cy*40+cx]=8+1
-col[320:440]=[8+6]*120
-col+=[8]*280+[8+5]*40+[1]*40
 chars=[bytes(8)]                                             # character 128 is always blank
 def ch(g,cx,cy):
     b=bytes(sum(g[cy*8+r][cx*4+p]<<(6-2*p) for p in range(4)) for r in range(8))
@@ -223,7 +234,7 @@ with open('build/cities.inc','w') as f:
     f.write('nearid  !byte 0,1,2,3,4,5,5,6\nstyles  !byte '+','.join(str(v) for t in cities.STYLE for v in t)+'\n')
 print(len(sprites),'sprites',len(chars),'bg chars',len(stars),'stars')
 open('build/bgchars.bin','wb').write(b''.join(chars).ljust(1024,b'\0'))
-open('build/world.bin','wb').write(bytes(mp)); open('build/bgcol.bin','wb').write(bytes(col))
+open('build/world.bin','wb').write(bytes(mp))
 open('build/logochars.bin','wb').write(b''.join(bytes([(0xf0*(n&1)|0x0f*(n>>1&1))]*4+[(0xf0*(n>>2&1)|0x0f*(n>>3&1))]*4) for n in range(16)))
 # ---- logo, 5x7 letters on a 2x2-blocks-per-character grid
 F={'S':["11111","10000","10000","11111","00001","00001","11111"],'W':["10001","10001","10001","10101","10101","11011","10001"],
@@ -250,7 +261,7 @@ with open('build/gfx.inc','w') as f:
 with open('build/tables.inc','w') as f:
     f.write(by('sbch',sbch)+by('run_bob',bobs)+by('walk_frame',[1+i//3 for i in range(3*RUN)])+by('gun_ox',gun_ox)+by('gun_oy',gun_oy)+by('muz_x',muz_x)+by('muz_y',muz_y))
     f.write(by('gun_oxh',[-1 if v<0 else 0 for v in gun_ox])+by('muz_xh',[-1 if v<0 else 0 for v in muz_x]))
-    f.write(by('rowstars',[int(any(mp[y*64+x]!=128 for x in range(64))) for y in range(16)])+by('star_row',[s[0] for s in stars])+by('star_col',[s[1] for s in stars]))
+    f.write(by('rowstars',[int(any(mp[y*64+x]!=128 for x in range(64))) for y in range(16)]+[0])+by('star_row',[s[0] for s in stars])+by('star_col',[s[1] for s in stars]))
 import math as _m
 with open('build/tables.inc','a') as f:
     f.write(by('logtab',[0]+[int(32*_m.log2(n)) for n in range(1,168)]))      # (no distance is more than 150)
@@ -259,11 +270,11 @@ with open('build/scroll.inc','w') as f:
     p=lambda *a:f.write(''.join('        '+x+'\n' for x in a))
     f.write('MOONCOL = %d\n'%MOON)
     for r in range(7):
-        if r==0: f.write('scroll_cityA                    ; X = camera position / 2. Rows 16-19\n')
-        if r==4: p('rts'); f.write('scroll_cityB                    ; rows 20-22\n')
+        if r==0: f.write('scroll_cityA                    ; X = camera position / 2. Rows 17-20\n')
+        if r==4: p('rts'); f.write('scroll_cityB                    ; rows 21-23\n')
         if r==0: p('txa','jsr rowzk')
-        for c in range(39): p(f'lda '+(f'ROW0+{4*c},y' if r==0 else f'CITYA+{((r-1)*39+c)*65},x' if r<4 else f'CITYB+{((r-4)*39+c)*65},x'),f'sta SCREEN+{(16+r)*40+c}')
+        for c in range(39): p(f'lda '+(f'ROW0+{4*c},y' if r==0 else f'CITYA+{((r-1)*39+c)*65},x' if r<4 else f'CITYB+{((r-4)*39+c)*65},x'),f'sta SCREEN+{(17+r)*40+c}')
     p('rts')
     f.write('scroll_road                     ; X = first column\n')
-    for c in range(39): p(f'lda WORLD+{23*64+c},x',f'sta SCREEN+{23*40+c}')
+    for c in range(39): p(f'lda WORLD+{23*64+c},x',f'sta SCREEN+{24*40+c}')
     p('rts')

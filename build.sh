@@ -10,6 +10,6 @@ acme -DFIRST=1 -l build/labels.txt swarmfall.asm
 acme boss.asm
 acme title.asm
 python3 pack.py boss 1900
-python3 pack.py title 2640
+python3 pack.py title 2800
 acme swarmfall.asm
 cp build/swarmfall.prg .

@@ -5,16 +5,18 @@
 ;  Port 1: 1351 mouse (aim, left button fires)     Port 2: joystick (run)
 ;  Keys:   A / D run, SPACE (or joystick button) dive and roll, P pause
 ;
-;  Screen layout
-;    raster  51-180  sky:    sprite 0 sight, 1 tracer, 2-7 aliens (multiplexed: up to
+;  Screen layout. The top and bottom borders are open, so there is a picture from edge to edge
+;    raster  -188  sky:      sprite 0 sight, 1 tracer, 2-7 aliens (multiplexed: up to
 ;                            twelve aliens share those six, see build_sky)
-;    raster 181-236  street: sprite 0 sight, 1 tracer, 6-7 explosions, and the man:
+;    raster 189-242 street:  sprite 0 sight, 1 tracer, 6-7 explosions, and the man:
 ;                            2 gun outline  over 3 gun and arms
 ;                            4 body outline over 5 body fill
 ;                    (each a hires black sprite on top of a multicolour one, which is
 ;                    what makes him look sharper than multicolour allows). Sprites 4
 ;                    and 5 are used twice, chest above and legs below, by swapping
-;                    their pictures on raster line 213.
+;                    their pictures on raster line 221.
+;    raster 248      the trick that opens the borders, see irqframe
+;    raster 256-276  the panel: all eight sprites, see panel.asm
 ;  Bombs and lasers are not sprites: they are drawn into spare characters,
 ;  merged with the background, so up to 8 can fall at once with no flicker.
 ;
@@ -82,9 +84,11 @@ CITYB    = $e000           ; (RAM under the ROMs)
 ROW0     = CITYA+3*39*65   ; its top row needs only one line
 PACKED   = ROW0+172        ; the packed boss program
 BOSSRUN  = CITYB           ; where it runs
-SNAP     = $ae80           ; the city as it stands during the fight
-CITYROW  = 16              ; first of the 7 city rows
-BGCOL    = $3800
+SNAP     = $aea8           ; the city as it stands during the fight
+CITYROW  = 17              ; first of the 7 city rows
+BOSSCOL  = $ab40           ; the mothership's colours, while she is here
+MISC     = $3600           ; panel.asm, scuttle.asm and bomber.asm
+ROADCOL  = 8+5
 SHAPES   = $3c00
 SCROLLER = $8000
 BLANK    = 128
@@ -104,11 +108,11 @@ SCWAVE = 4                 ; the first wave with scuttlers in it
 NB = 2                     ; ground explosions
 
 SKY_TOP   = 0
-PL_Y      = 192            ; chest sprites Y (legs follow 21 lines below)
-LEG_Y     = 213
-SHOULDER  = 204
-SPLIT     = 181
-FRAMELINE = 237
+PL_Y      = 200            ; chest sprites Y (legs follow 21 lines below)
+LEG_Y     = 221
+SHOULDER  = 212
+SPLIT     = 189
+FRAMELINE = 246
 SCROLLMOON = MOONCOL  ; the moon's screen column on the title
 CENTRE    = 172            ; the man's sprite X in the middle of the screen
 
@@ -573,6 +577,7 @@ m_common
         jsr build_sky
         jsr build_street
         jsr scshow
+        jsr panel
         lda in_roll
         sta rollOld
         ora in_fire
@@ -641,7 +646,7 @@ random  inc seed                ; small four-byte generator; keeps X and Y
 twinkle lda frame
         and #7
         bne ++
-        jsr random
+twink1  jsr random
         and #63
         cmp #NUM_STARS
         bcs ++
@@ -694,11 +699,13 @@ draw_background                 ; the whole picture, from the middle of the city
         lda state
         sta stshown
         sta stB
-        ldx #23
+        ldx #24
 -       stx xsave
         jsr rowptrs
+        lda rowcol,x
+        sta t0
         lda #0
-        cpx #23
+        cpx #24
         bne +
         lda ncol
 +       clc
@@ -710,7 +717,7 @@ draw_background                 ; the whole picture, from the middle of the city
         ldy #39
 --      lda (bgp),y
         sta (scr),y
-        lda (bgc),y
+        lda t0
         sta (clr),y
         dey
         bpl --
@@ -724,6 +731,11 @@ draw_background                 ; the whole picture, from the middle of the city
         jsr scroll_cityA
         ldx state
         jsr scroll_cityB
+        lda #99                 ; stars of all colours
+        sta xsave
+-       jsr twink1
+        dec xsave
+        bne -
         lda cbuild
         beq +
         jmp blackout
@@ -1142,7 +1154,7 @@ clear_row                       ; A = row: put the empty sky back
         ldy #39
 -       lda #BLANK
         sta (scr),y
-        lda (bgc),y
+        lda rowcol,x
         sta (clr),y
         dey
         bpl -
@@ -1152,33 +1164,14 @@ rowptrs lda rowlo,x             ; X = row
         sta scr
         lda rowhi,x
         sta scr+1
-; from a cell on the screen, find its colour and its original background colour. Keeps X and Y
+; from a cell on the screen, find its colour. Keeps X and Y
 cellclr lda scr
         sta clr
-        sta bgc
         lda scr+1
         clc
         adc #(>COLRAM)-(>SCREEN)
         sta clr+1
-        sec
-        sbc #(>COLRAM)-(>BGCOL)
-        sta bgc+1
-        lda bgc                 ; rows 17-22 are all one colour, the same as row 16, and part
-        sec                     ; of the packed title is kept where theirs would be
-        sbc #<(BGCOL+17*40)
-        lda bgc+1
-        sbc #>(BGCOL+17*40)
-        bcc +
-        lda bgc
-        cmp #<(BGCOL+23*40)
-        lda bgc+1
-        sbc #>(BGCOL+23*40)
-        bcs +
-        lda #<(BGCOL+16*40)
-        sta bgc
-        lda #>(BGCOL+16*40)
-        sta bgc+1
-+       rts
+        rts
 
 print   asl                     ; A = message number
         tax
@@ -1219,49 +1212,6 @@ print   asl                     ; A = message number
         bne -
 +       rts
 
-; the panel along the bottom
-hud     ldx #39
--       lda hudtext,x
-        sta SCREEN+24*40,x
-        lda hudcol,x
-        sta COLRAM+24*40,x
-        dex
-        bpl -
-        lda wave
-        jsr todec
-        stx SCREEN+24*40+32
-        sta SCREEN+24*40+33
-        jsr hudbombs
-        ldx lives
-        beq show_score
-        cpx #6
-        bcc +
-        ldx #5
-+       lda #0                  ; shield badge
--       sta SCREEN+24*40+34,x
-        dex
-        bne -
-show_score
-        ldx #0
-        ldy #0
--       lda score,x
-        jsr hexhi
-        sta SCREEN+24*40+6,y
-        lda score,x
-        jsr hexlo
-        sta SCREEN+24*40+7,y
-        lda hiscore,x
-        jsr hexhi
-        sta SCREEN+24*40+17,y
-        lda hiscore,x
-        jsr hexlo
-        sta SCREEN+24*40+18,y
-        iny
-        iny
-        inx
-        cpx #3
-        bne -
-        rts
 ; A = two BCD digits: the screen code of the left one (hexlo: the right one)
 hexhi   lsr
         lsr
@@ -1272,7 +1222,7 @@ hexlo   and #15
         ora #48
         rts
 
-add_score                       ; X = 0 scout 1 fighter 2 heavy 3 bomb
+add_score                       ; X = 0 scout 1 fighter 2 heavy 3 bomb 4 bomber
         lda mode
         cmp #1
         bne ++
@@ -1316,8 +1266,8 @@ newhi   stx newbest             ; (rather: not 0)
         bpl -
 +       jsr hud
 ++      rts
-pts_lo  !byte $00,$50,$00,$25
-pts_hi  !byte $01,$01,$03,$00
+pts_lo  !byte $00,$50,$00,$25,$00
+pts_hi  !byte $01,$01,$03,$00,$05
 
 ; ============================================================================
 ;  The man
@@ -1771,6 +1721,8 @@ kill    cpx #SHD                ; the shield, on its parachute?
         lda #1
         jsr sfx1
         lda atype,x
+        cmp #3                  ; (3 in that list is a bomb)
+        adc #0
         tax
         jmp add_score
 bigoff  lda #$ff
@@ -2192,6 +2144,10 @@ aloop   lda ast,x
 aactive lda aflash,x
         beq +
         dec aflash,x
++       lda atype,x
+        cmp #3
+        bne +
+        jmp bomber
 +
         lda bT                  ; charging or firing?
         beq +
@@ -2325,7 +2281,7 @@ glowcol !byte 10,2,7,1
         sta avxh,x
         lda t0
         sta avxl,x
-        ldy angC,x              ; y = 106 + 33 sin B + 22 sin C
+        ldy angC,x              ; y = 94 + 44 sin B + 22 sin C
         jsr sinof
         lda t3
         cmp #$80
@@ -2334,29 +2290,15 @@ glowcol !byte 10,2,7,1
         lda t4
         ror
         sta t0
-        ldy angB,x              ; (33 = 44 less a quarter)
+        ldy angB,x
         jsr sinof
         jsr addsin
-        !for .n,1,2 {
-        lda t3
-        cmp #$80
-        ror
-        sta t3
-        ror t4
-        }
-        lda t0
-        sec
-        sbc t4
-        sta t0
-        lda t1
-        sbc t3
-        sta t1
         lda t0
         clc
-        adc #<(106*64)
+        adc #<(94*64)
         sta t0
         lda t1
-        adc #>(106*64)
+        adc #>(94*64)
         sta t1
         lda t0
         sec
@@ -2471,13 +2413,12 @@ spawn   lda #1                  ; X = slot
         lda #0
         sta aflash,x
         sta axl,x
-        sta ayl,x
+        sta ayl,x               ; at the very top, and that is off the screen
+        sta ayh,x
         sta avxl,x
         sta avxh,x
         sta avyl,x
         sta avyh,x
-        lda #5                  ; just above the screen
-        sta ayh,x
         jsr random
         and #63                 ; X = 32..284 pixels
         adc #8
@@ -2512,14 +2453,15 @@ spawn   lda #1                  ; X = slot
         lda #0
         bcs ++
         lda #1
-++      sta atype,x
+++      jsr isbomber
+        sta atype,x
         tay
         lda hps,y
         sta ahp,x
         rts
 hvy     !byte 0,0,0,2,2,3,3,4   ; out of 16, by wave
 fgt     !byte 0,4,6,7,8,9,9,10
-hps     !byte 1,1,3
+hps     !byte 1,1,3,4
 spda    !byte 4,-8,4            ; swirl speeds by type
 spdb    !byte 8,4,-4
 spdc    !byte -4,12,8
@@ -2656,13 +2598,13 @@ floop   lda pst,x
         bcs +
         inc pvh,x
 +       lda py,x
-        cmp #142
+        cmp #150
         bcc fnext
         ldy #6
         jsr touch
         bcs fhit
         lda py,x
-        cmp #174
+        cmp #182
         bcc fnext
         lda #0                  ; bomb on the street: blast has a wider reach
         sta pst,x
@@ -2673,13 +2615,13 @@ floop   lda pst,x
         jsr hurt
         jmp fnext
 flaser  lda py,x
-        cmp #132
+        cmp #140
         bcc fnext
         ldy #5
         jsr touch
         bcs fhit
         lda py,x
-        cmp #170
+        cmp #178
         bcc fnext
         lda #0
         sta pst,x
@@ -3136,9 +3078,9 @@ pendone sta pnext
 ; The beam is one double-size sprite used four times down the screen, 42 lines each. Its
 ; next height has to be set early, its next X exactly as the last stretch ends. The change
 ; of sky colour can happen anywhere in 131-137, where character row 10 hides it.
-plist   !byte  80,106,122,132,148,255,132,255
+plist   !byte  88,114,130,132,156,255,132,255
 pwhat   !byte $fe,$fd,$fe,$ff,$fd,  0,$ff,  0
-pyval   !byte 108,108,150,  0,150,  0,  0,  0
+pyval   !byte 116,116,158,  0,158,  0,  0,  0
 pseg    !byte   0,  1,  0,  0,  2,  0,  0,  0
 
 acol    !byte 13,10,3
@@ -3518,7 +3460,7 @@ cloop   lda pst,x
         bcc crowlp
         jmp cnext0
 crowlp  ldy crow
-        cpy #24
+        cpy #25
         bcs cskip
         cpy #CITYROW
         bcs ccity
@@ -3597,7 +3539,7 @@ skybg   ldy crow                ; A = sky character at column t1
         rts
 
 citybg  ldy crow                ; A = city or road character at column t1
-        cpy #23
+        cpy #24
         beq +
         lda cbuild
         beq cblit
@@ -3619,7 +3561,7 @@ cblit   lda bossOn
         adc cityrhi-CITYROW,y
         sta bgp+1
         lda newA                ; rows 16-19 or 20-22
-        cpy #20
+        cpy #21
         bcc ++
         lda newB
 ++      tay
@@ -3729,7 +3671,7 @@ commit  ldy #0
         lda ccl,x
         beq +
         jsr cellclr
-        lda (bgc),y
+        jsr cellbg
         sta (clr),y
 +       inx
         bne -
@@ -3944,7 +3886,7 @@ citycol lda #11                 ; the sky ends and the city begins
         beq +
         jsr set_scroll
 +        jmp irqnext
-++      jmp irqnext
+++      jmp irqtop
 spon    lda $dd0d               ; let the speech samples flow again. If one fell due in
         and #1                  ; the meantime, play it now, as if it had interrupted
         beq spon2
@@ -4020,7 +3962,7 @@ irqsplit
         sta $d01c
         lda topbig
         beq +
-        lda #192
+        lda #200
         sta $d003
         lda #2
 +       ora fsbig
@@ -4048,50 +3990,48 @@ irqout  pla
 nmi     rti
 
 irqframe
-        ldy #$18                ; score panel: 40 columns, never scrolled
+        lda #$01                ; (no speech samples until this is done)
+        sta $dd0d
+        lda #247
+-       cmp $d012
+        bcs -
+        lda #$13                ; 24 rows high, just as the VIC has gone by the place where 24 rows
+        sta $d011               ; end, and before that where 25 do: it never starts the border
+        ldy #$18                ; below the street: 40 columns, never scrolled
         jsr waitline
         sty $d016
 skytop  lda #0
         sta $d021
+        jsr panirq
         jsr spon
+        jsr read_input
+        jsr sound
+        lda $d011               ; are we as far as line 293 already?
+        bpl +
+        lda $d012
+        cmp #<293
+        bcs irqtop
++       lda #<294               ; then the last interrupt, below what a television shows
+        sta $d012
+        lda #$9b                ; (its ninth bit; and 25 rows again)
+        sta $d011
+        inc irqidx
+        jmp irqout
+; ---- sprites for the top of the picture. They must wait until here: the VIC only looks at eight
+;      bits of the line, so one meant for line 40 would appear on line 296 as well
+irqtop  lda #$1b
+        sta $d011
         lda #11                 ; the moon's grey
         sta $d023
         lda #0
         sta $d017
         sta $d01d
-        lda ready               ; only ever show a finished frame
+        ldy ready               ; only ever show a finished frame
         beq +
-        ldx #5
--       lda bsx+2,x
-        sta fsx+2,x
-        lda bsy+2,x
-        sta fsy+2,x
-        lda bsp+2,x
-        sta fsp+2,x
-        lda bsc+2,x
-        sta fsc+2,x
-        dex
-        bpl -
-        lda bsmsb
-        sta fsmsb
-        lda bsen
-        sta fsen
-        lda bsmc
-        sta fsmc
-        lda bsbig
-        sta fsbig
-        ldx #2
--       lda bleg,x
-        sta fleg,x
-        dex
-        bpl -
         lda bank                ; swap banks
         eor #16
         sta bank
-        lda #0
-        sta ready
-+       jsr read_input
-        lda bank
++       lda bank
         eor #16
         tax                     ; the bank to show
         stx i2
@@ -4147,28 +4087,48 @@ skytop  lda #0
         sta topbx
         lda shbm,x
         sta topbm
-        jsr sound
--       lda $d012               ; past the score panel?
-        cmp #251
-        bcs +
-        cmp #240
-        bcs -
-+       lda skyreg
+        lda skyreg
         sta $d016
-        inc frame
-        lda bank                ; first of the multiplexer's events (there is always one)
-        eor #16                 ; (work it out again: sound has used i2)
-        tax
+        ldx i2                  ; first of the multiplexer's events (there is always one)
         stx evi
         lda evline,x
         sta $d012
+        lda ready
+        beq +
+        ldx #5
+-       lda bsx+2,x
+        sta fsx+2,x
+        lda bsy+2,x
+        sta fsy+2,x
+        lda bsp+2,x
+        sta fsp+2,x
+        lda bsc+2,x
+        sta fsc+2,x
+        dex
+        bpl -
+        lda bsmsb
+        sta fsmsb
+        lda bsen
+        sta fsen
+        lda bsmc
+        sta fsmc
+        lda bsbig
+        sta fsbig
+        ldx #2
+-       lda bleg,x
+        sta fleg,x
+        dex
+        bpl -
+        lda #0
+        sta ready
++       inc frame               ; and the main program may start on the next
         jmp irqout
 
 ; Lines where the interrupts start, and the lines at whose right-hand edge the changes
 ; land. Those must not be ones where (line AND 7)=3.
-irqline !byte 174, SPLIT, 190, 207, FRAMELINE
-irqwait !byte 178, 0, 192, 212, 242, 57     ; (the last is the title's)
-irqkind !byte $fa,   $fe,   4, $fb, $ff
+irqline !byte 182, SPLIT, 198, 215, FRAMELINE
+irqwait !byte 186, 0, 200, 220, 250, 57, 178, 192, 212, 242 ; (from 57 on they are the title's)
+irqkind !byte $fa,   $fe,   4, $fb, $ff, $fd
 NIRQ = 5
 
 ; ---- 1351 mouse, joystick and keys
@@ -4212,12 +4172,12 @@ mxok    lda $d41a
         lda sy                  ; mouse up = smaller Y
         sec
         sbc i0
-        cmp #54
+        cmp #22                 ; (up in the border)
         bcs +
-        lda #54
-+       cmp #222                ; (low enough for the street)
+        lda #22
++       cmp #230                ; (low enough for the street)
         bcc +
-        lda #222
+        lda #230
 +       sta sy
         lda #$ff                ; joystick in port 2
         sta $dc00
@@ -4504,14 +4464,6 @@ fx_len  !byte   7,  18,  26,  36,  16,   5,  24,  22,  70, 20, 26, 26, 14, 48, 4
 ; ============================================================================
 manicon !byte %01111110,%01111110,%01100110,%01100110,%01111110,%00111100,%00011000,%00000000
 !ct scr
-hudtext !text "score 000000  hi 000000    wave 00      "
-hudcol  !fill 5,3
-        !fill 9,1
-        !fill 3,3
-        !fill 10,1
-        !fill 5,3
-        !fill 3,1
-        !fill 5,3
 msgs    !word m5,m6,m9,m10
 m9      !byte 1,15,3
         !text "your score"
@@ -4539,8 +4491,13 @@ m6      !byte 11,15,1
         +gap PACKED+BROOM,202,1,.what
         +gap PACKED+BROOM+202,202,1,.what
         +gap $c762,58,1,.what
-        +gap BGCOL+17*40,240,1,.what
-        +gap BGCOL+24*40,64,1,.what
+        +gap SHIFTED+0*256+$a0,96,1,.what
+        +gap SHIFTED+1*256+$a0,96,1,.what
+        +gap SHIFTED+2*256+$a0,96,1,.what
+        +gap SHIFTED+3*256+$a0,96,1,.what
+        +gap SHIFTED+4*256+$a0,96,1,.what
+        +gap SHIFTED+5*256+$a0,96,1,.what
+        +gap SHIFTED+6*256+$a0,96,1,.what
         +gap TG1,TN1/2,1,.what
         +gap TG1+TN1/2,TN1/2,1,.what
         +gap TG2,TN2,1,.what
@@ -4567,11 +4524,15 @@ gapcn   +gaps 3
 NGAPS   = gaphi-gaplo
 TPACKED = CITYA
 BROOM   = 1900                  ; and for the mothership
-TROOM   = 2640                  ; (all of them together)
+TROOM   = 2800                  ; (all of them together)
 rowlo   !for .r,0,24 { !byte <(SCREEN+.r*40) }
 rowhi   !for .r,0,24 { !byte >(SCREEN+.r*40) }
-wrowlo  !for .r,0,24 { !byte <(WORLD+.r*64) }
-wrowhi  !for .r,0,24 { !byte >(WORLD+.r*64) }
+wrowlo  !for .r,0,15 { !byte <(WORLD+.r*64) }
+        !fill 8,<(WORLD+11*64)  ; (an empty row)
+        !byte <(WORLD+23*64)    ; the road
+wrowhi  !for .r,0,15 { !byte >(WORLD+.r*64) }
+        !fill 8,>(WORLD+11*64)
+        !byte >(WORLD+23*64)
 col65lo !for .c,0,38 { !byte <(.c*65) }
 col65hi !for .c,0,38 { !byte >(.c*65) }
 cityrlo !byte 0
@@ -4594,16 +4555,16 @@ takeaim lda apy,x               ; X = the ship
         clc
         adc #16
         sta gline
-        lda #212                ; line of his middle
+        lda #220                ; line of his middle
         sec
         sbc gline
         sta bdy
         ldy #0                  ; which stretch of the screen does it start in?
         lda gline
-        cmp #108
+        cmp #116
         bcc +
         iny
-        cmp #150
+        cmp #158
         bcc +
         iny
 +       sty segf
@@ -4799,8 +4760,12 @@ gt2     !byte 0
 !if * > WORLD+23*64 { !error "aiming code too long" }
 *=WORLD+23*64
         !bin "build/world.bin",64,23*64
-*=BGCOL
-        !bin "build/bgcol.bin"
+*=MISC
+!source "panel.asm"
+!source "scuttle.asm"
+!source "bomber.asm"
+MISC_END
+!if * > SHAPES { !error "panel, scuttlers and bomber too long" }
 *=SHAPES
         !bin "build/shapes.bin"
 roots   !byte 21,21,17,19, 21,24,17,16
@@ -4853,12 +4818,7 @@ TN2 = CHARSET-TG2
 *=SCREEN
         !fill 1024,0
 *=SPRITES
-FREESPR = SPR_TRACER+9-SPRBASE  ; the pictures from here to +11 are not pictures
-        !bin "build/sprites.bin",FREESPR*64
-!source "scuttle.asm"
-!if * > SPRITES+(FREESPR+11)*64 { !error "scuttlers too long" }
-        !fill SPRITES+(FREESPR+11)*64-*,0
-        !bin "build/sprites.bin",(SPR_LAST-SPRBASE-FREESPR-11)*64,(FREESPR+11)*64
+        !bin "build/sprites.bin",(SPR_LAST-SPRBASE)*64
 !source "rubble.asm"
 !if * > $7fff { !error "rubble too long" }
         !fill $8000-*,0
@@ -4906,7 +4866,7 @@ trybeam lda bT                  ; X = a red ship that wants to fire
         lda apy,x
         cmp #56
         bcc later
-        cmp #150
+        cmp #158
         bcs later
         lda apxl,x              ; not from too shallow an angle
         sec
@@ -4922,7 +4882,7 @@ trybeam lda bT                  ; X = a red ship that wants to fire
         sbc t0
         sta t0
         beq later
-+       lda #175
++       lda #183
         sec
         sbc apy,x
         cmp t0
@@ -5130,7 +5090,7 @@ showbeam                        ; Y = bank. Sprite 1 for this frame
         rts
 TG5
 TN5 = CITYA-TG5
-!if 408+404+304+154+384+120+TN1/2*2+TN2+TN3+TN4+TN5+16*24 < TROOM { !error "not enough room for the title" }
+!if 408+404+672+154+384+120+TN1/2*2+TN2+TN3+TN4+TN5+16*24 < TROOM { !error "not enough room for the title" }
 !if * > CITYA { !error "program too long" }
 *=CITYA
 ; ---- setting up, done once

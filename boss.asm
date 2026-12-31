@@ -10,13 +10,12 @@
 PODHP   = 10                    ; hits each pod can take
 ENTER   = 4                     ; frames for each step down
 SAVW    = $a000                 ; what is under it all, put back afterwards
-SAVB    = $a400
 SAVC    = $a680
 SAVS    = $a700
 SAVR    = $a840
 BM      = $a900                 ; the whole ship: characters, colours
 BC      = $ab40
-SNAP    = $ae80                 ; the city as it stands
+SNAP    = $aea8                 ; the city as it stands
 BCH     = 129                   ; its characters take the place of the moon and stars
 PICS    = SPR_ALIEN             ; and its sprites that of the first aliens
 CORESL  = 7
@@ -68,15 +67,15 @@ cpi     !byte 0
 cpend   !byte 0
 cpdir   !byte 0
 SPA     = $4000+PICS*64
-cpleft  !byte <WORLD,<(WORLD+256),<(WORLD+512),<(WORLD+768),<BGCOL,<(BGCOL+256),<(BGCOL+512),<(CHARSET+BCH*8),<SPA,<(SPA+256),<rowstars,<(SCREEN+640),<(SCREEN+780),<pics,<(pics+256),<BC,<(BC+256),<(BC+512)
-cplefth !byte >WORLD,>(WORLD+256),>(WORLD+512),>(WORLD+768),>BGCOL,>(BGCOL+256),>(BGCOL+512),>(CHARSET+BCH*8),>SPA,>(SPA+256),>rowstars,>(SCREEN+640),>(SCREEN+780),>pics,>(pics+256),>BC,>(BC+256),>(BC+512)
-cpright !byte <SAVW,<(SAVW+256),<(SAVW+512),<(SAVW+768),<SAVB,<(SAVB+256),<(SAVB+512),<SAVC,<SAVS,<(SAVS+256),<SAVR,<SNAP,<(SNAP+140),<SPA,<(SPA+256),<BGCOL,<(BGCOL+256),<(BGCOL+512)
-cprighth !byte >SAVW,>(SAVW+256),>(SAVW+512),>(SAVW+768),>SAVB,>(SAVB+256),>(SAVB+512),>SAVC,>SAVS,>(SAVS+256),>SAVR,>SNAP,>(SNAP+140),>SPA,>(SPA+256),>BGCOL,>(BGCOL+256),>(BGCOL+512)
-cplen   !byte 0,0,0,0,0,0,128,104,0,64,16,140,140,0,64,0,0,48
+cpleft  !byte <WORLD,<(WORLD+256),<(WORLD+512),<(WORLD+768),<(CHARSET+BCH*8),<SPA,<(SPA+256),<rowstars,<(SCREEN+680),<(SCREEN+820),<pics,<(pics+256)
+cplefth !byte >WORLD,>(WORLD+256),>(WORLD+512),>(WORLD+768),>(CHARSET+BCH*8),>SPA,>(SPA+256),>rowstars,>(SCREEN+680),>(SCREEN+820),>pics,>(pics+256)
+cpright !byte <SAVW,<(SAVW+256),<(SAVW+512),<(SAVW+768),<SAVC,<SAVS,<(SAVS+256),<SAVR,<SNAP,<(SNAP+140),<SPA,<(SPA+256)
+cprighth !byte >SAVW,>(SAVW+256),>(SAVW+512),>(SAVW+768),>SAVC,>SAVS,>(SAVS+256),>SAVR,>SNAP,>(SNAP+140),>SPA,>(SPA+256)
+cplen   !byte 0,0,0,0,104,0,64,16,140,140,0,64
 
 binit   ldx #0                  ; save what we are about to change, and bring in the pictures
         ldy #0
-        lda #15
+        lda #12
         jsr copies
         lda #0                  ; the shapes, from the character ROM
         sta rowc
@@ -301,7 +300,7 @@ bploop  lda podx,x
         asl
         clc
         adc pody,x
-        cmp #30
+        cmp #48
         bcc +
         cmp pody,x
         beq +++
@@ -472,10 +471,6 @@ dsnext  lda src
 
 landed  lda #2                  ; in place. From now on bombs can fall in front of it
         sta bossOn
-        ldx #15
-        ldy #0
-        lda #18
-        jsr copies
         ldx #13
 -       lda #1
         sta rowstars,x
@@ -851,7 +846,7 @@ fade    !byte 1,1,7,7,10,8,8,2,2,9,9,0
 ; ---- put everything back. The city is rebuilt after this
 bend    ldx #0
         ldy #2
-        lda #11
+        lda #8
         jsr copies
         ldx #9
 -       lda redcol,x
@@ -882,11 +877,11 @@ bend    ldx #0
         ldy #39
 -       lda (bgp),y
         sta (scr),y
-        lda (bgc),y
+        ldx rowc
+        lda rowcol,x
         sta (clr),y
         dey
         bpl -
-        ldx rowc
         dex
         bpl --
         rts

@@ -7,9 +7,9 @@
 - Rubble flies up when a bomb hits the street, when a scuttler goes off, and (in red) when he dies
 - Scuttler pods, from wave 4, never more than 3 in a wave
 - The mothership's destroyed weapon pods drop off as scuttlers
+- Full height: the score panel is in the bottom border, the top border is open in play, and there is a row more sky
+- The bomber, from wave 5
 
 ## To do
-- **Bomber** that swoops in from the open top border, with the borders open during play
 - **Mothership's end:** screen shake and full-width copper bars
 - New alien types for later waves
-- **Full height.** Score, bombs, wave and shields move into the bottom border as sprites; the street gets the row they leave; the top border opens during play for ships and the bomber.

@@ -497,9 +497,11 @@ citydone                        ; the lights come on
         sta skycol+1
         ora #8
         sta ct
+        sta rowcol+8
+        sta rowcol+9
+        sta rowcol+10
         ldx #119
 -       lda ct
-        sta BGCOL+320,x
         lda COLRAM+320,x        ; (but not the words on the title)
         and #8
         beq +
@@ -521,8 +523,8 @@ citydone                        ; the lights come on
 blackout                        ; all of the city in darkness
         lda #SOLID
         ldx #140
--       sta SCREEN+16*40-1,x
-        sta SCREEN+16*40+139,x
+-       sta SCREEN+17*40-1,x
+        sta SCREEN+17*40+139,x
         dex
         bne -
         rts

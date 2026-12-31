@@ -101,7 +101,7 @@ jetfly  ldx jetD
         sta aflash,x
         rol
         sta apxh,x
-        lda #74
+        lda #46
         sta apy,x
         lda #11
         sta apcol+SMB
@@ -141,7 +141,7 @@ jetpos  lda jetXl
         lda t0
         cmp #$58
         bcs ++
-+       ldy #56
++       ldy #27                 ; (up in the border)
 ++      tya
         sta key,x
         lda t0
@@ -212,7 +212,7 @@ shgone  lda #0
         inc apy+SHD
 +       lda apy+SHD
         sta key+SHD
-        cmp #152                ; down on the roofs
+        cmp #160                ; down on the roofs
         bcs shlost
         lda tick                ; now and then a red ship with a clear shot goes for it
         and #15

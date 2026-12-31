@@ -1,6 +1,5 @@
 ; ============================================================================
 ;  The scuttlers. (See also rubble.asm)
-;  This lives among the sprites, where 25 pictures of the laser used to be.
 ; ============================================================================
 ; ---- SCUTTLERS. A pod drops out of the sky, faster than any bomb, opens up, and runs at him,
 ;      beeping quicker and higher the nearer it gets. In the sky it borrows the place of the
@@ -12,7 +11,7 @@ SCOPEN  = 16                    ; frames it takes to open...
 SCWAIT  = 13                    ; ...after lying there this long (a quarter of a second)
 SCREACH = 11                    ; how close it has to get
 SCLIFE  = 150                   ; in half frames: six seconds and it goes off by itself
-SCLAND  = 160                   ; last height at which the sky can show it
+SCLAND  = 168                   ; last height at which the sky can show it
 !addr {
 scS     = $0382                 ; 0 none, 1 falling, 2 opening, 3 running
 scT     = $0383
@@ -75,7 +74,7 @@ scuttle lda scS
         ora #$60
         sta scW
         ldx #SHD
-        lda #40
+        lda #10
         sta apy,x
         lda #0
         sta apxh,x
@@ -250,7 +249,7 @@ sclook  lda #0                  ; ---- is it under the sight? (bit 7 of scaim)
         cmp #2
         bcc scy
         lda sy
-        cmp #200
+        cmp #208
         bcc scy
         lda sx_lo               ; sight - its middle + 15: 0 to 30
         sec
