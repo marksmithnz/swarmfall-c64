@@ -62,7 +62,7 @@ for i in range(25):
 for t in range(5): add('SPR_TRACER',bytes(63))    # drawn as the game runs: 1-2 the laser, 3-4 rubble
 # ---- scuttler: falling, opening up, and two of running
 SC=["....ss","...soo","..sook","..sook","..sooo","..kkkk","..sooo","..sooo","...soo","....ss",".....k",".....k"]
-add('SPR_SCUT',mc(mirror(SC,5)))
+add('SPR_SCUT',mc(mirror(SC,9)))
 SB=["...soo","..sook",".sookk",".soooo",".kkkkk",".ssooo"]
 for legs in (["..s.ss",".s....","kk...."],["s.s..s",".s.s..","k...k."],[".ss.s.",".s...s",".k...k"]):
     add('SPR_SCUT',mc(mirror(SB+legs,12)))

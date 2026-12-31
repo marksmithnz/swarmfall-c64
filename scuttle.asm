@@ -6,7 +6,10 @@
 ;      beeping quicker and higher the nearer it gets. In the sky it borrows the place of the
 ;      thing that hangs from the plane's parachute, so there is never one of each. On the
 ;      street it has sprite 7, and the blasts make do with 6.
-SCSPEED = 3                     ; he runs at 2
+SCSPEED = 1                     ; and a half: he runs at 2
+SCFALL  = 4                     ; dots a frame, coming down
+SCOPEN  = 16                    ; frames it takes to open...
+SCWAIT  = 13                    ; ...after lying there this long (a quarter of a second)
 SCREACH = 11                    ; how close it has to get
 SCLIFE  = 150                   ; in half frames: six seconds and it goes off by itself
 SCLAND  = 160                   ; last height at which the sky can show it
@@ -105,7 +108,7 @@ scfall  ldx #SHD                ; ---- falling (from jets: this is the shield's 
         jsr street
         lda apy,x
         clc
-        adc #7
+        adc #SCFALL
         sta apy,x
         sta key,x
         cmp #SCLAND
@@ -118,7 +121,7 @@ scfall  ldx #SHD                ; ---- falling (from jets: this is the shield's 
         jsr shgone
         lda #2
         sta scS
-        lda #16
+        lda #SCOPEN+SCWAIT
         sta scT
         lda #SCLIFE
         sta scL
@@ -175,7 +178,7 @@ scgo    cmp #1
         lda #$ff                ; (far is far)
         sta t0
 +       lda t0
-        cmp #88                 ; it cannot turn round at once: so he can roll past it
+        cmp #60                 ; it cannot turn round at once: so he can roll past it
         bcc +
         sty scD
 +       cmp #SCREACH
@@ -184,16 +187,18 @@ scgo    cmp #1
         bne +
         jsr scboom              ; got him
         jmp hurt
-+       lda scD
-        asl
++       lda tick                ; (carry: the half, every other time)
+        lsr
+        lda scD
+        bmi +
         lda scXl
-        bcs +
         adc #SCSPEED
         sta scXl
         bcc ++
         inc scXh
         bcs ++
-+       sbc #SCSPEED
++       lda scXl
+        sbc #SCSPEED
         sta scXl
         bcs ++
         dec scXh
@@ -207,8 +212,8 @@ scgo    cmp #1
         lsr
         lsr
         sta t1
-        lsr
-        adc #3
+        clc
+        adc #6
         sta scB
         lda #$7e                ; higher, too
         sec
@@ -293,8 +298,14 @@ scshow  lda scS
 +       ldy #SPR_SCUT+1
         lda scS
         lsr                     ; (3: carry)
+        bcs ++
+        lda scT                 ; still shut?
+        cmp #SCOPEN+1
         bcc +
-        lda tick
+        dey
+        bne +
+++      lda tick
+        lsr
         lsr
         lsr
         lda #SPR_SCUT+2

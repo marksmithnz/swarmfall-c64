@@ -76,7 +76,7 @@ SCUTTLERS
 ---------
   From wave 4, up to three times a wave, a pod drops out of the sky, opens, and runs at him
   beeping, faster and higher the closer it gets. One hit kills it, falling or running: point
-  the sight right down at the street. If it reaches him it costs a shield. He can roll
+  the sight right down at the street. He can outrun it. If it reaches him it costs a shield. He can roll
   through it, and it overruns before it turns round. It goes off by itself after six seconds.
   Pods shot off the mothership drop as scuttlers too.
   SCWAVE sets the first wave. SCSPEED in scuttle.asm sets how fast they are.
