@@ -9,7 +9,7 @@
 - The mothership's destroyed weapon pods drop off as scuttlers
 - Full height: the score panel is in the bottom border, the top border is open in play, and there is a row more sky
 - The bomber, from wave 5
+- The mothership's end: she shakes, breaks up and sinks, then a flash and a shockwave of colour out to the edges
 
 ## To do
-- **Mothership's end:** screen shake and full-width copper bars
 - New alien types for later waves

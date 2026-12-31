@@ -2810,7 +2810,7 @@ blasts  lda flareT              ; run the shield and splat clocks
 ; show. It is put on show at the bottom of the frame, so nothing is ever half drawn.
 build_sky
         ldy bank
-        lda #1
+mcone   lda #1
         sta mcol                ; sprites switched on
         ldx #1                  ; sight goes red (and closes in) on a target
         lda #SPR_SIGHT
@@ -2832,7 +2832,7 @@ build_sky
         sta shmc,y
         lda #6
         sta pidx
-        lda #132
+pnone   lda #132
         sta pnext
         lda bT
         cmp #CHARGE+1
@@ -3791,7 +3791,10 @@ muxnext inx
         beq muxdo
         bcc muxdo
         jmp irqout
-muxsky  cmp #$fe
+muxsky  cmp #$fc                ; the mothership's shockwave
+        bne +
+        jmp BOSSRUN+12
++       cmp #$fe
         bne +
         lda evy,x               ; the beam's next height
         sta $d003
@@ -4002,6 +4005,7 @@ irqframe
         sty $d016
 skytop  lda #0
         sta $d021
+        sta $d020
         jsr panirq
         jsr spon
         jsr read_input
@@ -4127,7 +4131,8 @@ irqtop  lda #$1b
 ; Lines where the interrupts start, and the lines at whose right-hand edge the changes
 ; land. Those must not be ones where (line AND 7)=3.
 irqline !byte 182, SPLIT, 198, 215, FRAMELINE
-irqwait !byte 186, 0, 200, 220, 250, 57, 178, 192, 212, 242 ; (from 57 on they are the title's)
+irqwait !byte 186, 0, 200, 220, 250, 57, 178, 192, 212, 242 ; (from 57 on they are the title's...)
+        !byte 17                ; (and this the shockwave's)
 irqkind !byte $fa,   $fe,   4, $fb, $ff, $fd
 NIRQ = 5
 
@@ -4488,8 +4493,7 @@ m6      !byte 11,15,1
         +gap $03d6,42,1,.what
         +gap $05d5,43,1,.what
         +gap $0736,34,1,.what
-        +gap PACKED+BROOM,202,1,.what
-        +gap PACKED+BROOM+202,202,1,.what
+        +gap PACKED+BROOM,104,1,.what
         +gap $c762,58,1,.what
         +gap SHIFTED+0*256+$a0,96,1,.what
         +gap SHIFTED+1*256+$a0,96,1,.what
@@ -4523,8 +4527,8 @@ gapln   +gaps 2
 gapcn   +gaps 3
 NGAPS   = gaphi-gaplo
 TPACKED = CITYA
-BROOM   = 1900                  ; and for the mothership
-TROOM   = 2800                  ; (all of them together)
+BROOM   = 2200                  ; and for the mothership
+TROOM   = 2750                  ; (all of them together)
 rowlo   !for .r,0,24 { !byte <(SCREEN+.r*40) }
 rowhi   !for .r,0,24 { !byte >(SCREEN+.r*40) }
 wrowlo  !for .r,0,15 { !byte <(WORLD+.r*64) }
@@ -5090,7 +5094,7 @@ showbeam                        ; Y = bank. Sprite 1 for this frame
         rts
 TG5
 TN5 = CITYA-TG5
-!if 408+404+672+154+384+120+TN1/2*2+TN2+TN3+TN4+TN5+16*24 < TROOM { !error "not enough room for the title" }
+!if 408+104+672+154+384+120+TN1/2*2+TN2+TN3+TN4+TN5+16*24 < TROOM { !error "not enough room for the title" }
 !if * > CITYA { !error "program too long" }
 *=CITYA
 ; ---- setting up, done once

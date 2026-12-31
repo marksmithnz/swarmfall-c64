@@ -24,6 +24,7 @@ CORESL  = 7
         jmp bframe
         jmp bwave
         jmp bend
+        jmp shock
 shipd   !byte 0
 estep   !byte 0
 npods   !byte 0
@@ -685,13 +686,31 @@ jagnext inx
 zig     !byte 0,2,4,5,3,1,0,1,3,5,6,4,2,3,1,0
 
 ; ---------------------------------------------------------------- the end of the ship
-DIETIME = 190
-bdie    inc btim
-        lda #$fe                ; every explosion double size
-        sta bigall
-        lda #100
+; First she shudders, breaks up and sinks towards the city, for as long as she screams. Then she
+; blows up: a white flash, and rings of colour that go out to all four edges of the screen,
+; borders and all, while bits of her come down on the street.
+DET     = 140                   ; when
+DIETIME = 252                   ; and when it is all over
+BARS    = $f000                 ; the colour of each line from 19 on
+NBARS   = 160
+bdie    lda btim
+        cmp #DET-1
+        bne +
+        lda spst                ; let her finish
+        cmp #3
+        beq ++
++       inc btim
+++      lda #100
         sta invuln
-        lda said                ; his last word, as soon as it is ready
+        lda #0
+        sta scN
+        lda btim
+        cmp #DET
+        bcc +
+        jmp bigbang
++       lda #$fe                ; ---- every explosion double size
+        sta bigall
+        lda said                ; her last word, as soon as it is ready
         bne +
         lda spwas
         cmp #SCREAM
@@ -699,10 +718,15 @@ bdie    inc btim
         jsr speak
         bcc +
         inc said
-+       ldy btim                ; the sky flashes, and fades: no faster than once a second
-        lda #0
-        cpy #154
-        bcs +
++       jsr random              ; shaking: up and down, and from side to side. (Not by any amount:
+        and #3                  ; on some lines the interrupts have no time to spare)
+        ora #$10
+        sta skyreg
+        and #1
+        asl
+        eor #$1b
+        sta irqtop+1
+        ldy btim                ; the sky flashes, and fades: no faster than once a second
         tya
 -       cmp #50
         bcc ++
@@ -714,9 +738,9 @@ bdie    inc btim
         lda #0
         bcs +
         lda fade,x
-+       sta skytop+1
-        sta skycol+1
-        sta $d020
++       ldx skytop+1            ; (the lower sky changes half a picture after the upper: so it
+        stx skycol+1            ; must be told a picture later)
+        sta skytop+1
         tya
         and #15
         bne +
@@ -742,10 +766,6 @@ bdexp   lda #$ff
 bdnew   jsr random
         and #15
         sta atim,x
-        lda btim
-        cmp #150
-        lda #$ff
-        bcs bdkey
         jsr random
         asl
         lda rndc
@@ -755,19 +775,17 @@ bdnew   jsr random
         lda #0
         rol
         sta apxh,x
+        lda btim                ; (they follow her down)
+        lsr
+        lsr
+        sta t0
         jsr random
         and #63
         clc
         adc #46
+        adc t0
         sta apy,x
-bdold   lda key,x               ; (one that is over stays away)
-        cmp #$ff
-        bne +
-        lda btim
-        cmp #150
-        lda #$ff
-        bcs bdkey
-+       lda atim,x
+bdold   lda atim,x
         lsr
         lsr
         tay
@@ -780,10 +798,7 @@ bdold   lda key,x               ; (one that is over stays away)
 bdkey   sta key,x
         dex
         bpl bdexp
-        lda btim                ; the ship falls to pieces
-        cmp #130
-        bcs bdrows
-        lda #7
+        lda #9                  ; the ship falls to pieces
         sta colc
 -       jsr random
         and #15
@@ -797,10 +812,136 @@ bdkey   sta key,x
         jsr hole
 +       dec colc
         bne -
-bdend   lda btim
-        cmp #DIETIME
+        ldx #2                  ; and sinks, a row at a time
+        lda btim
+-       cmp sinks,x
+        beq +
+        dex
+        bpl -
+        rts
++       lda shipd
+        jsr clear_row
+        inc shipd
+        jmp drawship
+sinks   !byte 50,90,120
+
+hole    pha                     ; row X of her, column A: nothing there any more
+        lda rowlo,x             ; (BM and SCREEN both begin on a page)
+        sta bgp
+        lda rowhi,x
+        clc
+        adc #(>BM)-(>SCREEN)
+        sta bgp+1
+        txa
+        clc
+        adc shipd
+        tax
+        jsr rowptrs
+        pla
+        tay
+        lda #BLANK
+        sta (scr),y
+        sta (bgp),y
+        rts
+
+bigbang bne +                   ; ---- now
+        ldx #0
+        lda #BLANK
+-       sta SCREEN,x
+        sta SCREEN+256,x
+        sta SCREEN+680-256,x
+        inx
+        bne -
+        lda #$fc                ; the interrupts: the list gets one long event in place of the
+        sta pwhat+6             ; change of sky colour
+        lda #15
+        sta plist+6
+        sta pnone+1
+        stx mcone+1             ; no gun sight: the kernel cannot share its lines with sprites
+        stx bigall
+        stx jetOn
+        stx skytop+1
+        stx skycol+1
+        lda #$1b
+        sta irqtop+1
+        lda #13
+        jsr sfx2
+        lda #8
+        jsr sfx1
++       lda #20                 ; no shooting either
+        sta cooldown
+        ldx #0
+        stx trT
+        stx smreq
+        stx sbS
+        ldx #NA-1
+        lda #$ff
+-       sta key,x
+        dex
+        bpl -
+        lda btim
+        and #15                 ; bits of her
+        cmp #6
+        bne ++
+        lda btim
+        cmp #DIETIME-30
+        bcs ++
+        jsr random
+        and #1
+        tay
+        sty blxh+1
+        jsr random
+        cpy #1
         bcc +
+        and #63
++       ora #24
+        sta blxl+1
+        jsr rubgo
+        lda #1
+        sta blT+1
+        lda #2
+        jsr sfx1
+++
+; ---- how each line looks in the next frame
+        lda btim
+        sec
+        sbc #DET
+        cmp #4
+        bcs +
+        lda #1                  ; all white
+        ldx #NBARS
+-       sta BARS-1,x
+        dex
+        bne -
+        rts
++       asl                     ; the shockwave has come this far from the middle
+        sta t0
+        lda #NBARS/2-1
+        sta t2
+        ldx #0
+bbline  txa
+        eor #$ff
+        sec
+        adc t0                  ; this line was hit that long ago
+        bcs +
         lda #0
+        beq ++
++       lsr
+        lsr
+        tay
+        lda rings,y
+++      sta BARS+NBARS/2,x
+        ldy t2
+        sta BARS,y
+        dec t2
+        inx
+        cpx #NBARS/2
+        bne bbline
+        lda btim
+        cmp #DIETIME
+        bcs +
+        rts
++       lda #0
         sta colc
 -       ldx #2                  ; 3000 points and a shield
         jsr add_score
@@ -816,32 +957,81 @@ bdend   lda btim
         jsr bend
         lda #0
         sta bossOn
-+       rts
-bdrows  sbc #130                ; and what is left goes
-        cmp #14
-        bcs bdend
-        sta rowc
-        lda #38
-        sta colc
--       ldx rowc
-        lda colc
-        jsr hole
-        dec colc
-        bpl -
-        jmp bdend
-hole    pha                     ; row X, column A: nothing there any more
-        jsr rowptrs
-        lda wrowlo,x
-        sta bgp
-        lda wrowhi,x
-        sta bgp+1
-        pla
-        tay
-        lda #BLANK
-        sta (scr),y
-        sta (bgp),y
         rts
 fade    !byte 1,1,7,7,10,8,8,2,2,9,9,0
+rings   !byte 1,1,7,7,7,10,10,8,8,2,2,9,9,0,0,0
+        !byte 1,3,3,14,14,4,4,6,6,6,0,0,0,0
+        !byte 7,10,8,2,9,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+
+; ---- the kernel: a colour for every line, in the border and out of it. It is the title's bars again:
+;      the changes must fall between one line and the next, and every eighth line, once the
+;      picture has begun, the VIC takes all but 22 of the cycles.
+!macro line {                   ; 22 cycles, from cycle 55
+        lda BARS,y
+        nop
+        nop
+        sta $d020               ; cycle 3 of the next line: out of sight
+        sta $d021
+        iny
+        nop
+        nop
+}
+w12     rts                     ; (12 cycles with its jsr)
+shock   ldx #10                 ; start at an exact cycle
+        jsr waitx
+        ldx #11
+-       dex
+        bne -
+        ldy #0
+        ldx #30
+-       +line                   ; lines 19-50: the top border, and nothing to disturb us
+        jsr w12
+        jsr w12
+        jsr w12
+        dex
+        bne -
+        +line
+        jsr w12
+        jsr w12
+        jsr w12
+        nop
+        nop
+        ldx #16
+        +line
+        jsr w12
+        jsr w12
+        jsr w12
+        bit $02
+shblk   +line                   ; eight lines, the first of them the short one
+        !for .n,1,6 {
+        +line
+        jsr w12
+        jsr w12
+        jsr w12
+        bit $02
+        nop
+        }
+        +line
+        jsr w12
+        jsr w12
+        nop
+        nop
+        nop
+        nop
+        dex
+        beq +
+        jmp shblk
++       lda #0
+        nop
+        nop
+        nop
+        nop
+        sta $d020
+        sta $d021
+        sta irqidx              ; it is nearly time for the next one: straight on
+        lda #$80
+        sta evi
+        jmp irqagain
 
 ; ---- put everything back. The city is rebuilt after this
 bend    ldx #0
@@ -853,6 +1043,17 @@ bend    ldx #0
         sta beamcol,x
         dex
         bpl -
+        lda #$ff                ; the interrupts, too
+        sta pwhat+6
+        lda #132
+        sta plist+6
+        sta pnone+1
+        lda #1
+        sta mcone+1
+        lda #$1b
+        sta irqtop+1
+        lda #$10
+        sta skyreg
         lda #0
         sta bigall
         sta skytop+1
@@ -867,7 +1068,7 @@ bend    ldx #0
 -       sta key,x
         dex
         bpl -
-        ldx #15                 ; the sky
+        ldx #16                 ; the sky
 --      stx rowc
         jsr rowptrs
         lda wrowlo,x

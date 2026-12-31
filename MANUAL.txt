@@ -95,6 +95,8 @@ THE MOTHERSHIP
   bombs. The street does not scroll during the fight. Destroy every pod and the doors
   open: the core throws lightning about once a second, at where he was a quarter of a
   second earlier, so keep moving. Beating her is worth 3000 points and a shield.
+  Her end is five seconds of explosions with bright flashes that fill the screen. Take care
+  if flashing pictures affect you: set DET and the fade table in boss.asm to tone it down.
   BOSS_WAVE and BOSS_EVERY in swarmfall.asm say when she comes (try BOSS_WAVE = 2 to
   practise), PODHP in boss.asm how tough the pods are. She is drawn in PETSCII in
   boss_art.py.
