@@ -52,6 +52,14 @@ def build(rom=None):
 # pods: (column of the centre, row of the top, kind) kind 1 = beam, 0 = bombs. First 3, then 5, then 7
 PODS=[(6,7,1),(34,7,1),(20,11,0),(12,9,0),(28,9,0),(10,3,1),(30,3,1)]
 def pic(rows): return rows
+# a shield over a pod: thick at the rim, with the light catching it
+BUBBLE=[]
+for _y in range(21):
+    _r=''
+    for _x in range(12):
+        _d=(((_x*2-11)/11.5)**2+((_y-10)/10.5)**2)**.5
+        _r+='.' if _d>1 else 'o' if _d>.8 else 'k' if 3<=_x<=4 and 4<=_y<=6 else 's'
+    BUBBLE.append(_r)
 POD_L=["...kkkkkk...","..koooooos..",".koossssoos.",".kosskksoos.",".koskkkksos.","kooskkkkssos","kooskkkkssos",".koskkkksos.",".kosskksoos.",".koossssoos.","..koooooos..","...ssssss...","...kosoks...","...kosoks...","...kosoks...","....koks....","....koks....","....kkkk....","............","............","............"]
 POD_B=["..kkkkkkkk..",".koooooooos.","kooooooooos.","kosssssssoos","koskkkksssos","koskkkkssoos","kosssssssoos","kooooooooos.",".ksossossos.",".ksossossos.",".ksossossos.","..ks.ks.ks..","..kk.kk.kk..","............","............","............","............","............","............","............","............"]
 WRECK=["............","....s..s....","..s.ss.s.s..",".ss.sooss...","..soo.oos.s.",".so.o.o.oos.","..oo...oo...",".s.o.o..os..","..so..o.os..",".ss.oo.os.s.","...s.osss...","..s.ss..s...",".....s......","....s.......","............","............","............","............","............","............","............"]
@@ -74,6 +82,6 @@ def write(path):
         f.write(by('rights',[128]+[129+(len(used)+mir.index(u) if u in mir else i) for i,u in enumerate(used)]))
         f.write('shipmap\n'+''.join(by('',[m|c<<4 for m,c in zip(mr,cr)]) for mr,cr in zip(mp,col)))
         f.write(by('podx',[(24+c*8-12)&255 for c,r,k in PODS])+by('podxh',[(24+c*8-12)>>8 for c,r,k in PODS])+by('pody',[50+r*8 for c,r,k in PODS])+by('podkind',[k for c,r,k in PODS]))
-        f.write('pics\n'+''.join(by('',spr(p)) for p in (POD_L,POD_B,WRECK,CORE1,CORE2)))
+        f.write('pics\n'+''.join(by('',spr(p)) for p in (POD_L,POD_B,WRECK,CORE1,CORE2,BUBBLE)))
 if __name__=='__main__':
     write('build/bossdata.inc')

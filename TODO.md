@@ -11,6 +11,7 @@
 - The bomber, from wave 5
 - The mothership's end: she shakes, breaks up and sinks, then a flash and a shockwave of colour out to the edges
 - A cheat: type CHEATER on the title
+- Recoil; and in the mothership's fight shielded pods, shots that bounce back, and earthquakes
 
 ## To do
 - New alien types for later waves

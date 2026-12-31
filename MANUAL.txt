@@ -72,6 +72,12 @@ SMART BOMBS
   (the bomb in the panel is red until then). The cargo plane's parachute sometimes
   carries a smart bomb, the red one, instead of a shield.
 
+RECOIL
+------
+  The first two shots go where he aims. After that every shot pushes the sight up a little,
+  and it stays there: pull it back down, or rest for a third of a second. Letting go of the
+  button for an instant is not enough. RECOIL in swarmfall.asm is how far (0 = none).
+
 SCUTTLERS
 ---------
   From wave 4, up to three times a wave, a pod drops out of the sky, opens, and runs at him
@@ -95,6 +101,9 @@ THE MOTHERSHIP
   bombs. The street does not scroll during the fight. Destroy every pod and the doors
   open: the core throws lightning about once a second, at where he was a quarter of a
   second earlier, so keep moving. Beating her is worth 3000 points and a shield.
+  One pod at a time has a shield, very often the one you are aiming at. It flickers first.
+  Shots do nothing to it, and one in three comes back at you: run, or roll. A smart bomb
+  bursts it. Now and then the ground shakes: first a rumble, then your aim is thrown about.
   Her end is five seconds of explosions with bright flashes that fill the screen. Take care
   if flashing pictures affect you: set DET and the fade table in boss.asm to tone it down.
   BOSS_WAVE and BOSS_EVERY in swarmfall.asm say when she comes (try BOSS_WAVE = 2 to

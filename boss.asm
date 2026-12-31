@@ -12,7 +12,7 @@ ENTER   = 4                     ; frames for each step down
 SAVW    = $a000                 ; what is under it all, put back afterwards
 SAVC    = $a680
 SAVS    = $a700
-SAVR    = $a840
+SAVR    = $a880
 BM      = $a900                 ; the whole ship: characters, colours
 BC      = $ab40
 SNAP    = $aea8                 ; the city as it stands
@@ -33,6 +33,10 @@ said    !byte 0
 left    !byte 0
 rowc    !byte 0
 colc    !byte 0
+qT      !byte 0                 ; the next earthquake, in fours of frames
+qS      !byte 0                 ; how long this one has to go
+shT     !byte 0                 ; the pods' shield: its clock...
+podw    !byte 0                 ; ...and whose it is ($ff nobody's)
 
 ; ---- copying, from a list
 copies  sta cpend               ; X = first entry, A = the one after the last, Y = 2 to go
@@ -72,7 +76,7 @@ cpleft  !byte <WORLD,<(WORLD+256),<(WORLD+512),<(WORLD+768),<(CHARSET+BCH*8),<SP
 cplefth !byte >WORLD,>(WORLD+256),>(WORLD+512),>(WORLD+768),>(CHARSET+BCH*8),>SPA,>(SPA+256),>rowstars,>(SCREEN+680),>(SCREEN+820),>pics,>(pics+256)
 cpright !byte <SAVW,<(SAVW+256),<(SAVW+512),<(SAVW+768),<SAVC,<SAVS,<(SAVS+256),<SAVR,<SNAP,<(SNAP+140),<SPA,<(SPA+256)
 cprighth !byte >SAVW,>(SAVW+256),>(SAVW+512),>(SAVW+768),>SAVC,>SAVS,>(SAVS+256),>SAVR,>SNAP,>(SNAP+140),>SPA,>(SPA+256)
-cplen   !byte 0,0,0,0,104,0,64,16,140,140,0,64
+cplen   !byte 0,0,0,0,104,0,128,16,140,140,0,128
 
 binit   ldx #0                  ; save what we are about to change, and bring in the pictures
         ldy #0
@@ -223,6 +227,7 @@ birow   ldy #0
         sta skycol+1
         sta bT
         sta said
+        sta qS
         sta jetT
         ldx #NX-1
 -       sta ast,x
@@ -234,9 +239,14 @@ birow   ldy #0
         bpl -
         lda #<-14
         sta shipd
+        lda #110
+        sta qT
+        sta shT
         lda #1
         sta bossOn
         sta estep
+        lda #$ff
+        sta podw
         ldy #7                  ; how many pods this time?
         lda wave
         cmp #20
@@ -282,7 +292,8 @@ bframe  inc tick
         bne bpods
         jsr bcore
 ; ---- the pods
-bpods   lda #0
+bpods   jsr extras
+        lda #0
         sta left
         ldx npods
         dex
@@ -388,7 +399,22 @@ bpnext  dex
 +       rts
 podrate !byte 56,96
 
-podpic  lda atype,x             ; its picture and colour
+podpic  cpx podsh+1             ; its picture and colour. Shielded?
+        beq +
+        cpx podw                ; or about to be? Then it flickers
+        bne ++
+        lda tick
+        and #4
+        bne ++
++       lda #PICS+5
+        sta apic,x
+        lda #3
+        ldy aflash,x
+        beq +
+        lda #1
++       sta apcol,x
+        rts
+++      lda atype,x
         eor #1
         clc
         adc #PICS
@@ -718,14 +744,7 @@ bdie    lda btim
         jsr speak
         bcc +
         inc said
-+       jsr random              ; shaking: up and down, and from side to side. (Not by any amount:
-        and #3                  ; on some lines the interrupts have no time to spare)
-        ora #$10
-        sta skyreg
-        and #1
-        asl
-        eor #$1b
-        sta irqtop+1
++       jsr shake
         ldy btim                ; the sky flashes, and fades: no faster than once a second
         tya
 -       cmp #50
@@ -825,6 +844,89 @@ bdkey   sta key,x
         jmp drawship
 sinks   !byte 50,90,120
 
+; ---------------------------------------------------------------- what makes the fight harder
+; once a frame, until she dies
+extras  lda bossOn
+        cmp #2
+        bcs +
+        rts
++
+        jsr boltstep
+; ---- earthquakes. First a rumble, then it throws his aim about
+        lda qS
+        beq qwait
+        dec qS
+        bne qon
+        lda #$10                ; over
+        sta skyreg
+        lda #$1b
+        sta irqtop+1
+        bne pods
+qon     jsr shake
+        lda qS
+        and #31
+        bne +
+        lda #14
+        jsr sfx2
+        jsr debris
++       lda qS
+        cmp #70
+        bcs pods
+        jsr jolt
+        jmp pods
+qwait   lda tick
+        and #3
+        bne pods
+        dec qT
+        bne pods
+        jsr random
+        and #127
+        ora #64
+        sta qT
+        lda #110
+        sta qS
+; ---- one pod at a time has a shield, and it is often the one he is aiming at
+pods    lda bossOn
+        cmp #2
+        bne shoff
+        dec shT
+        beq shnew
+        lda shT
+        cmp #100                ; it has flickered for long enough
+        bne xret
+        lda podw
+        sta podsh+1
+xret    rts
+shnew   lda podw
+        bmi +
+        lda npods               ; it goes. The next comes sooner when she has more pods
+        asl
+        asl
+        asl
+        eor #$ff
+        adc #90
+        sta shT
+shoff   lda #$ff
+        sta podw
+        sta podsh+1
+        rts
++       ldx target
+        jsr random
+        bpl +
+        and #7
+        tax
++       lda #1                  ; (try again in the next frame)
+        sta shT
+        cpx npods
+        bcs xret
+        cmp ast,x
+        bne xret
+        stx podw
+        lda #125
+        sta shT
+        rts
+
+
 hole    pha                     ; row X of her, column A: nothing there any more
         lda rowlo,x             ; (BM and SCREEN both begin on a page)
         sta bgp
@@ -886,21 +988,7 @@ bigbang bne +                   ; ---- now
         lda btim
         cmp #DIETIME-30
         bcs ++
-        jsr random
-        and #1
-        tay
-        sty blxh+1
-        jsr random
-        cpy #1
-        bcc +
-        and #63
-+       ora #24
-        sta blxl+1
-        jsr rubgo
-        lda #1
-        sta blT+1
-        lda #2
-        jsr sfx1
+        jsr debris
 ++
 ; ---- how each line looks in the next frame
         lda btim
@@ -1045,6 +1133,7 @@ bend    ldx #0
         bpl -
         lda #$ff                ; the interrupts, too
         sta pwhat+6
+        sta podsh+1
         lda #132
         sta plist+6
         sta pnone+1

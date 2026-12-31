@@ -48,6 +48,7 @@ QUIET         = 5          ; they only talk with fewer than this many ships in t
 MAX_ALIENS    = 9          ; on screen at once in the later waves (NX at most)
 RUN_SPEED     = 2          ; pixels per frame
 ROLL_REST     = 20         ; frames before he can dive again
+RECOIL        = 3          ; dots the sight climbs for each shot after the first two
 FIRE_DELAY    = 9          ; frames between shots with the button held
 LASER_SPEED   = 5          ; pixels per frame
 BLAST         = 48         ; how far a charging ship's blast reaches (pixels)
@@ -112,7 +113,7 @@ PL_Y      = 200            ; chest sprites Y (legs follow 21 lines below)
 LEG_Y     = 221
 SHOULDER  = 212
 SPLIT     = 189
-FRAMELINE = 246
+FRAMELINE = 244
 SCROLLMOON = MOONCOL  ; the moon's screen column on the title
 CENTRE    = 172            ; the man's sprite X in the middle of the screen
 
@@ -284,6 +285,8 @@ newbest  = $94
 cheat    = $92             ; $ff: somebody typed CHEATER on the title
 cheatp   = $93             ; how much of it they have typed
 in_skip  = $87             ; N
+rcN      = $96             ; recoil: shots in this burst (3 = or more)...
+rcT      = $97             ; ...and frames until it is over
 saycheat = $95             ; they mean to complain about it
 sh_x     = $0520           ; the first use of each sprite, set up at the top
 sh_y     = $0540
@@ -1613,6 +1616,10 @@ shooting
         lda cooldown
         beq +
         dec cooldown
++       dec rcT                 ; a third of a second's rest, and the gun is steady again
+        bne +
+        lda #0
+        sta rcN
 +       lda trT                 ; move the tracer
         beq +
         dec trT
@@ -1695,14 +1702,28 @@ shooting
         adc #1
 ++      sta trdy
         jsr drawline
-drawend bit scaim
+drawend lda #FIRE_DELAY+16
+        sta rcT
+        lda rcN                 ; two shots go where he aims, and then the gun begins to climb
+        cmp #2
+        bcs +
+        inc rcN
+        bcc ++
++       lda sy
+        sbc #RECOIL
+        sta sy
+++      bit scaim
         bpl +
         jmp scshot
 +       ldx target
         bpl hitone
         jmp shoot_bomb
 ; ship X has been hit: one off its strength, and if that was the last, down it goes
-hitone  dec ahp,x
+hitone
+podsh   cpx #$ff                ; (the pod with a shield: this number is changed. See ping in street.asm)
+        bne +
+        jmp ping
++       dec ahp,x
         beq kill
         lda #6
         sta aflash,x
@@ -3364,7 +3385,7 @@ compose lda buf                 ; each frame draws with its own half of the char
         cpx shown
         bne chall
         ldy alive               ; (only when the sky is busy)
-        cpy #7
+        cpy #4
         bcc chall
         cmp stB
         beq chup                ; lower rows are up to date
@@ -4001,6 +4022,13 @@ nmi     rti
 irqframe
         lda #$01                ; (no speech samples until this is done)
         sta $dd0d
+        ldx #7                  ; the panel's sprites: the street is finished with its own
+        ldy #PANSPR+7
+-       tya
+        sta SPRPTR,x
+        dey
+        dex
+        bpl -
         lda #247
 -       cmp $d012
         bcs -
@@ -4059,20 +4087,25 @@ irqtop  lda #$1b
         sec
         sbc #10
         sta $d001
-        !for .n,1,7 {
-        lda sh_x+.n,x
-        sta $d000+.n*2
-        lda sh_y+.n,x
-        sta $d001+.n*2
-        lda sh_p+.n,x
-        sta SPRPTR+.n
-        lda sh_c+.n,x
-        sta $d027+.n
-        }
-        lda sh_p,x
-        sta SPRPTR
+        ldy #2
+-       inx
+        lda sh_x,x
+        sta $d000,y
+        lda sh_y,x
+        sta $d001,y
+        iny
+        iny
+        cpy #16
+        bne -
+        ldy #7
+-       lda sh_p,x
+        sta SPRPTR,y
         lda sh_c,x
-        sta $d027
+        sta $d027,y
+        dex
+        dey
+        bpl -
+        ldx i2
         lda shmc,x
         sta $d01c
         lda #12
@@ -4504,12 +4537,10 @@ m6      !byte 11,15,1
         +gap $03d6,42,1,.what
         +gap $05d5,43,1,.what
         +gap $0736,34,1,.what
-        +gap PACKED+BROOM,128,1,.what
         +gap $fdb5,75,1,.what
         +gap $0200,40,1,.what
         +gap $0620,32,1,.what
         +gap MISC_END,MISCN,1,.what
-        +gap $c762,58,1,.what
         +gap SHIFTED+0*256+$a0,96,1,.what
         +gap SHIFTED+1*256+$a0,96,1,.what
         +gap SHIFTED+2*256+$a0,96,1,.what
@@ -4521,7 +4552,8 @@ m6      !byte 11,15,1
         +gap TG1+TN1/2,TN1/2,1,.what
         +gap TG2,TN2,1,.what
         +gap TG3,TN3,1,.what
-        +gap TG4,TN4,1,.what
+        +gap TG4,TN4/2,1,.what
+        +gap TG4+TN4/2,TN4/2,1,.what
         +gap TG5,TN5,1,.what
         +gap WORLD+40,24,16,.what
         +gap SPRITES+63,1,145,.what
@@ -4542,8 +4574,8 @@ gapln   +gaps 2
 gapcn   +gaps 3
 NGAPS   = gaphi-gaplo
 TPACKED = CITYA
-BROOM   = 2176                  ; and for the mothership
-TROOM   = 2832                  ; (all of them together)
+BROOM   = 2362                  ; and for the mothership
+TROOM   = 2830                  ; (all of them together)
 rowlo   !for .r,0,24 { !byte <(SCREEN+.r*40) }
 rowhi   !for .r,0,24 { !byte >(SCREEN+.r*40) }
 wrowlo  !for .r,0,15 { !byte <(WORLD+.r*64) }
@@ -5110,7 +5142,7 @@ showbeam                        ; Y = bank. Sprite 1 for this frame
         rts
 TG5
 TN5 = CITYA-TG5
-!if 408+128+75+72+MISCN+672+154+384+120+TN1/2*2+TN2+TN3+TN4+TN5+16*24 < TROOM { !error "not enough room for the title" }
+!if 350+75+72+MISCN+672+154+384+120+TN1/2*2+TN2+TN3+TN4/2*2+TN5+16*24 < TROOM { !error "not enough room for the title" }
 !if * > CITYA { !error "program too long" }
 *=CITYA
 ; ---- setting up, done once
@@ -5269,15 +5301,15 @@ boot
         sta potx
         lda $d41a
         sta poty
-        jsr make_shifts
         ldx #0                  ; put the packed boss program in its place
 -
-        !for .n,0,8 {
+        !for .n,0,9 {
         lda PACKLOAD+.n*256,x
         sta PACKED+.n*256,x
         }
         inx
         bne -
+        jsr make_shifts         ; (the last bit of that was over its place)
         lda #<TLOAD             ; deal the packed title out into the gaps
         sta src
         lda #>TLOAD

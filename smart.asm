@@ -72,6 +72,8 @@ smfall  lda sbS
         sta apcol+SMB
         lda #9
         sta flT
+        ldx #$ff                ; (it bursts a pod's shield)
+        stx podsh+1
         ldx #NX-1
 -       lda ast,x
         cmp #1

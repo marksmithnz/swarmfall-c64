@@ -72,7 +72,10 @@ bombicon
 +       sta panbomb+1
         rts
 
-panel   ldx pscan               ; once a frame: look at four places
+panel   lda frame               ; every other frame: look at four places
+        lsr
+        bcs panirq-1
+        ldx pscan
         ldy #4
 -       inx
         cpx #24
@@ -131,41 +134,20 @@ panirq  lda #255
         sta $d015
         lda #%11000000
         sta $d010
-        lda #<40
-        sta $d000+0
-        lda #<64
-        sta $d000+2
-        lda #<112
-        sta $d000+4
-        lda #<136
-        sta $d000+6
-        lda #<184
-        sta $d000+8
-        lda #<232
-        sta $d000+10
-        lda #<280
-        sta $d000+12
-        lda #<304
-        sta $d000+14
-        ldx #PANSPR
-        !for .n,0,7 {
-        stx SPRPTR+.n
-        !if .n < 7 { inx }
-        }
-        lda #1
-        sta $d027
-        sta $d028
-        lda #3
-        sta $d029
-        sta $d02a
-panbomb lda #7
-        sta $d02b
-        lda #13
-        sta $d02c
-        lda #14
-        sta $d02d
-        sta $d02e
+        ldx #7
+        ldy #14
+-       lda pancx,x
+        sta $d000,y
+        lda pancol,x
+        sta $d027,x
+        dey
+        dey
+        dex
+        bpl -
         rts
+pancx   !byte 40,64,112,136,184,232,<280,<304
+pancol  !byte 1,1,3,3,7,13,14,14
+panbomb = pancol+3              ; (+1: the bomb's)
 
 ; ============================================================================
 ;  Colours of the picture. There used to be a map with a byte for each of its 1000 cells. But
