@@ -72,10 +72,7 @@ bombicon
 +       sta panbomb+1
         rts
 
-panel   lda frame               ; every other frame: look at four places
-        lsr
-        bcs panirq-1
-        ldx pscan
+panel   ldx pscan               ; once a frame: look at four places
         ldy #4
 -       inx
         cpx #24
@@ -108,6 +105,7 @@ pdraw   stx pscan
         sbc #12
 +       tay
         lda panlo,y
+        ldy #0
         sta dst
         cpx #12
         lda #>PANMEM
