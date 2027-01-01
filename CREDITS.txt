@@ -1,6 +1,6 @@
 CREDITS
 =======
-SWARMFALL version 2 (work in progress)
+SWARMFALL version 2
 
   Code, graphics, sound and voices    Claude (Anthropic)
   Director                            his meaty human accomplice: the idea, the features, the

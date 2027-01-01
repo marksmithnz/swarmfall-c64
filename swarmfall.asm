@@ -89,6 +89,7 @@ SNAP     = $aea8           ; the city as it stands during the fight
 CITYROW  = 17              ; first of the 7 city rows
 BOSSCOL  = $ab40           ; the mothership's colours, while she is here
 MISC     = $3600           ; panel.asm, scuttle.asm and bomber.asm
+                           ; (The packed title fills every scrap that is left: see gaps)
 ROADCOL  = 8+5
 SHAPES   = $3c00
 SCROLLER = $8000

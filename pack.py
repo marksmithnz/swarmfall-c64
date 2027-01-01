@@ -12,7 +12,7 @@ bits and bytes mixed: each bit that is wanted comes from the last byte fetched f
     after a copy:     0 = literals, 1 = copy from somewhere new
 
 Numbers are in "interlaced Elias gamma": a 0 bit, then a bit of the number, and so on till a 1.
-unpack in bossres.asm turns it back."""
+unpack in swarmfall.asm turns it back."""
 import sys
 def bits(n): return 2*n.bit_length()-1
 def pack(b,limit=2176*2):

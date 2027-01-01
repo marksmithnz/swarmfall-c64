@@ -4,11 +4,14 @@
 
 ![The title screen](images/title.png)
 
-- Up to eight alien ships at once, over a city that scrolls in layers
+- Up to eight alien ships at once, over a city that scrolls in layers, with the borders open and the score panel down in the bottom one
 - Aliens that talk: a real speech synthesiser, with no recordings
+- Scuttlers that chase you down the street, a bomber, and a kamikaze that screams as it dives
+- Smart bombs, dive rolls, recoil, and a cargo plane that drops shields
 - Eight different skylines, each built while you play
-- Smart bombs, dive rolls, and a cargo plane that drops shields
 - A mothership at wave 10, and every fifth wave after that
+
+[`CHANGES.md`](CHANGES.md) lists what is new in version 2.
 
 ![The mothership](images/boss.png)
 
@@ -19,25 +22,28 @@ Download [`swarmfall.prg`](swarmfall.prg) or [`swarmfall.d64`](swarmfall.d64). I
 | Control | Does |
 |---|---|
 | Mouse (port 1) | Aim |
-| Left button | Fire |
+| Left button | Fire (the sight climbs if you hold it) |
 | Right button | Smart bomb |
 | A / D, or joystick in port 2 | Run |
 | Space, or joystick button | Dive and roll |
 | P | Pause |
 
-[`MANUAL.txt`](MANUAL.txt) has the rest, including the scoring and VICE help.
+[`MANUAL.txt`](MANUAL.txt) has the rest, including the enemies, the scoring and VICE help.
+
+**Flashing lights:** the mothership's end has bright flashes that fill the screen.
 
 So far it has been tested only in VICE. If you try it on a real C64, please open an issue and say how it went.
 
 ## Read the code
 
-It is about 8,000 lines of commented 6502 assembly. Good places to start:
+It is about 11,000 lines of commented 6502 assembly. Good places to start:
 
 - [`SPEECH.txt`](SPEECH.txt) explains how the aliens talk, from the beginning. With Python you can make them say anything, no C64 needed: `cd speech`, then `python voice.py "Y 'UW _ M 'IH S TC T"`
 - [`swarmfall.asm`](swarmfall.asm) is the game, with a guided tour at the top
 - [`title.asm`](title.asm) is the title screen: open borders, copper bars and a sprite scroller
+- [`boss.asm`](boss.asm) is the mothership, a program of its own that is unpacked when she comes
 
-![Some of the skylines](images/screens.png)
+![Waves 4 to 9](images/screens.png)
 
 ## Build
 

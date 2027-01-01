@@ -1,9 +1,10 @@
-SWARMFALL version 2 (work in progress) - Commodore 64 (PAL), stock machine, 1351 mouse
+SWARMFALL version 2 - Commodore 64 (PAL), stock machine, 1351 mouse
 
   Code, graphics and sound by Claude. His meaty human accomplice was merely the director.
 
   To play, load swarmfall.prg (or swarmfall.d64). Also here:
     SPEECH.txt    how the aliens talk, from the beginning
+    CHANGES.md    what is new in version 2
     CREDITS.txt   whose ideas this stands on
     LICENSE       free for anyone to use, change and share (MIT)
     The source code, with comments. Start at the top of swarmfall.asm
@@ -34,7 +35,8 @@ SHIELDS
 
 SCORING
   Saucer 100   Fighter 150 (aimed beam)   Heavy 300 (3 hits, bombs and lasers)
-  Falling bomb 25
+  Falling bomb 25   Scuttler 300   Kamikaze 250 (3 hits)   Bomber 500 (4 hits)
+  Mothership 3000
   Up to eight at once in later waves. Saucers and heavies flash white just before
   they attack.
 
@@ -73,13 +75,11 @@ SMART BOMBS
   carries a smart bomb, the red one, instead of a shield.
 
 RECOIL
-------
   The first two shots go where he aims. After that every shot pushes the sight up a little,
   and it stays there: pull it back down, or rest for a third of a second. Letting go of the
   button for an instant is not enough. RECOIL in swarmfall.asm is how far (0 = none).
 
 SCUTTLERS
----------
   From wave 4, up to three times a wave, a pod drops out of the sky, opens, and runs at him
   beeping, faster and higher the closer it gets. One hit kills it, falling or running: point
   the sight right down at the street. He can outrun it. If it reaches him it costs a
@@ -89,14 +89,12 @@ SCUTTLERS
   SCWAVE sets the first wave. SCSPEED in scuttle.asm sets how fast they are.
 
 THE BOMBER
-----------
   From wave 5, and two of them from wave 9. It dives out of the top border, lays a line of
   five bombs along the street and climbs out on the other side. Then it comes back, until
   you have shot it down. That takes four hits and is worth 500.
   BOMBWAVE in bomber.asm sets the first wave.
 
 THE KAMIKAZE
-------------
   From wave 6, and more of them in later waves. It hangs over him and works itself up. When it
   screams, move: a moment later it dives at the place where he is. Run, roll, or shoot it
   first. That takes three hits and is worth 250.
@@ -112,8 +110,8 @@ THE MOTHERSHIP
   second earlier, so keep moving. Beating her is worth 3000 points and a shield.
   One pod at a time has a shield, very often the one you are aiming at. It flickers first.
   Shots do nothing to it, and one in three comes back as a line, at the place where he
-  was standing when it bounced: keep moving, or roll. A smart bomb
-  bursts it. Now and then the ground shakes: first a rumble, then your aim is thrown about.
+  was standing when it bounced: keep moving, or roll. A smart bomb bursts the shield.
+  Now and then the ground shakes: first a rumble, then your aim is thrown about.
   Her end is five seconds of explosions with bright flashes that fill the screen. Take care
   if flashing pictures affect you: set DET and the fade table in boss.asm to tone it down.
   BOSS_WAVE and BOSS_EVERY in swarmfall.asm say when she comes (try BOSS_WAVE = 2 to
@@ -128,10 +126,12 @@ CHEATING (look away if you would rather find out for yourself)
 THE VOICES
   The aliens taunt him as each wave begins and when he loses a shield. Talking takes 40% of
   the processor, so they wait for fewer than five ships in the sky (QUIET in swarmfall.asm),
-  and after a hit their reinforcements hold back for up to four seconds to let them. When he dies they shout, add an insult, and laugh, in slow motion. It is a
-  real phoneme synthesiser: to add a line, spell it in phonemes in the lists in
-  speech/mkspeech.py and rebuild (SPEECH.txt has the details). HAS in swarmfall.asm sets the length of the
-  laugh.
+  and after a hit their reinforcements hold back for up to four seconds to let them. From
+  wave 6 the kamikaze's scream is kept ready instead, so there are fewer taunts once a wave
+  is under way. When he dies they shout, add an insult, and laugh, in slow motion.
+  It is a real phoneme synthesiser: to change a line, spell it in phonemes in the lists in
+  speech/mkspeech.py and rebuild (SPEECH.txt has the details). HAS in swarmfall.asm sets
+  the length of the laugh.
 
 CHANGING IT
   swarmfall.asm  the game; speeds, lives and hit sizes are at the top
