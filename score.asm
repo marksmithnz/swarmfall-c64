@@ -107,7 +107,16 @@ losehit lda cheat
 setneed lda saydie              ; run_wave: X = what should be ready to say. Or this, instead
         beq +
         dec saydie
-        ldx #DIE
+        bpl sndie
++       lda wave                ; a kamikaze still to come in this wave? Then its scream
+        cmp #KAMWAVE
+        bcc +
+        lda wavesOn
+        beq +
+        lda toSpawn
+        cmp #3
+        bcc +
+sndie   ldx #DIE
         bne ++
 +       lda saycheat
         beq ++

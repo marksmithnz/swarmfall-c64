@@ -17,7 +17,7 @@ PANMEM  = $4000+PANSPR*64
 want    !fill 24,32
 have    !fill 24,255
 pscan   !byte 0
-panlo   !for .p,0,1 { !for .n,0,11 { !byte (.n/3)*64+(.n%3)+21 } }
+panlo   !for .n,0,11 { !byte (.n/3)*64+(.n%3)+21 }
 
 hud     lda wave
         jsr todec
@@ -102,7 +102,12 @@ pdraw   stx pscan
         lda src+1
         ora #>CHARSET
         sta src+1
-        lda panlo,x
+        txa
+        cmp #12
+        bcc +
+        sbc #12
++       tay
+        lda panlo,y
         sta dst
         cpx #12
         lda #>PANMEM

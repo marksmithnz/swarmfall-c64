@@ -45,7 +45,7 @@
 ; ---------------- things worth tweaking ----------------
 SHIELDS       = 3          ; hits his shield absorbs; the one after that is fatal
 QUIET         = 5          ; they only talk with fewer than this many ships in the sky
-MAX_ALIENS    = 9          ; on screen at once in the later waves (NX at most)
+MAX_ALIENS    = 8          ; on screen at once in the later waves (NX at most)
 RUN_SPEED     = 2          ; pixels per frame
 ROLL_REST     = 20         ; frames before he can dive again
 RECOIL        = 3          ; dots the sight climbs for each shot after the first two
@@ -1454,7 +1454,10 @@ rollon  ldx rollT
         lda rollpose,x
         sta rollP
         tay
-        lda rollsafe,y
+        cpy #6                  ; (he can be hit again as he gets up)
+        lda #0
+        rol
+        eor #1
         sta safe
         lda rollspd,y
         sta t0
@@ -1500,7 +1503,6 @@ rollmv  inc rollT
         rts
 rollpose !for .n,0,23 { !byte .n/3 }
 rollspd  !byte 4,4,4,4,4,3,3,2   ; pixels a frame for each pose
-rollsafe !byte 1,1,1,1,1,1,0,0   ; he can be hit again as he gets up
 
 ; He runs freely in the middle. Past WINDOW he pushes the camera instead (cam, 0 to
 ; SCROLL_MAX) and camd says how far it went this frame, so that bombs, beams and aliens can
@@ -1874,22 +1876,10 @@ drawin  jsr wipe                ; (or in sprite A)
 +       sta t3
 zstep   ldx zxa
         ldy zya
-        lda times3,y
-        clc
-        adc dotbyte,x
-        tay
-        lda (dst),y
-        ora dotbits,x
-        sta (dst),y
+        jsr zdot
         ldx zxb
         ldy zyb
-        lda times3,y
-        clc
-        adc dotbyte,x
-        tay
-        lda (dst),y
-        ora dotbits,x
-        sta (dst),y
+        jsr zdot
         lda t4
         clc
         adc t1
@@ -1910,6 +1900,14 @@ zinc    inc zxa                 ; (or dec, inc)
 zdec    dec zxb
 ++      dec t3
         bne zstep
+        rts
+zdot    lda times3,y
+        clc
+        adc dotbyte,x
+        tay
+        lda (dst),y
+        ora dotbits,x
+        sta (dst),y
         rts
 times3  !for .y,0,20 { !byte .y*3 }
 dotbyte !for .x,0,23 { !byte .x/8 }
@@ -2096,6 +2094,8 @@ swdone  lda swlo                ; hunt = (swarm - camera - centre) * 64
         jmp nospawn
 +       lda toSpawn
         beq nospawn
+        lda saydie              ; everybody waits for a kamikaze
+        bne nospawn
         lda spst                ; and nobody arrives in the middle of a speech
         cmp #3
         beq nospawn
@@ -2400,11 +2400,12 @@ anext   dex
 +       rts
 
 sixteenth                       ; A,t0 / 16
-        !for .n,1,4 {
-        cmp #$80
+        ldy #4
+-       cmp #$80
         ror
         ror t0
-        }
+        dey
+        bne -
         rts
 
 sinof   cpy #128                ; t3,t4 = 44 sin Y, from half a wave
@@ -3936,7 +3937,10 @@ set_scroll
         sty $d016
         jsr spon
         rts
+TG6                             ; (part of the title fills the space up to there)
         !align 127,0            ; its timed run of steps must stay within a page
+TN6 = *-TG6
+!if TN6 = 0 { !error "no gap here any more: take TG6 out of the list" }
 waitline                        ; to the right-hand border of the line this interrupt
         ldx irqidx              ; is aiming for, however late it started
 waitx
@@ -4560,6 +4564,7 @@ m6      !byte 11,15,1
         +gap TG4,TN4/2,1,.what
         +gap TG4+TN4/2,TN4/2,1,.what
         +gap TG5,TN5,1,.what
+        +gap TG6,TN6,1,.what
         +gap WORLD+40,24,16,.what
         +gap SPRITES+63,1,145,.what
         +gap SPRITES+165*64,64,5,.what
@@ -5148,7 +5153,7 @@ showbeam                        ; Y = bank. Sprite 1 for this frame
         rts
 TG5
 TN5 = CITYA-TG5
-!if 350+75+72+MISCN+672+154+320+120+TN1/2*2+TN2+TN3+TN4/2*2+TN5+16*24 < TROOM { !error "not enough room for the title: ",350+75+72+MISCN+672+154+320+120+TN1/2*2+TN2+TN3+TN4/2*2+TN5+16*24 }
+!if 350+75+72+MISCN+672+154+320+120+TN1/2*2+TN2+TN3+TN4/2*2+TN5+TN6+16*24 < TROOM { !error "not enough room for the title: ",350+75+72+MISCN+672+154+320+120+TN1/2*2+TN2+TN3+TN4/2*2+TN5+TN6+16*24 }
 !if * > CITYA { !error "program too long" }
 *=CITYA
 ; ---- setting up, done once

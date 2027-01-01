@@ -28,7 +28,7 @@ INSULTS=[
 ]
 LAUGH=("muhahahaha","M 'UW HH 'AA HH 'AA")   # the last HH and what follows it go round and round
 SCREAM=("aaarrrghhhh!","'AA 'AA 'AA 'AA 'AA 'AA 'ER 'ER 'ER R HH HH HH")      # the mothership's end
-DIE=("diiiieeee!!!","DC D 'AA 'AA 'AA IY 'IY 'IY 'IY 'IY")       # a kamikaze, as it dives
+DIE=("diiiieeee!!!","DC D 'AA 'AA 'AA 'IY 'IY 'IY 'IY")       # a kamikaze, as it dives. At most 1.37 s, so that it can be said again: see sprest
 ALL=TAUNTS+[CHEATING,GAMEOVER]+INSULTS+[LAUGH,SCREAM,DIE]
 used=sorted({p.strip("'") for _,s in ALL for p in s.split()})
 def write(path):

@@ -180,6 +180,16 @@ spnew   inc spq
 sprest  lda spwas               ; silent. Is there another line waiting behind the last?
         cmp spneed
         bne +
+        cmp #DIE                ; the kamikaze's scream fits the 4K, so it is all still there:
+        bne spr1                ; it only has to be wound back
+        lda #0
+        sta spr+1
+        lda #$d0
+        sta spr+2
+        lda #2
+        sta spst
+        rts
+spr1
         lda spq
         bne ++
         lda spphr               ; (it may end before the next has been begun)
