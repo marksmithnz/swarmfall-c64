@@ -4,7 +4,7 @@
 
 ![The title screen](images/title.png)
 
-- Up to nine alien ships at once, over a city that scrolls in layers
+- Up to eight alien ships at once, over a city that scrolls in layers
 - Aliens that talk: a real speech synthesiser, with no recordings
 - Eight different skylines, each built while you play
 - Smart bombs, dive rolls, and a cargo plane that drops shields

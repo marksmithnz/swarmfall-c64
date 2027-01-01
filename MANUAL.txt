@@ -35,7 +35,7 @@ SHIELDS
 SCORING
   Saucer 100   Fighter 150 (aimed beam)   Heavy 300 (3 hits, bombs and lasers)
   Falling bomb 25
-  Up to nine at once in later waves. Saucers and heavies flash white just before
+  Up to eight at once in later waves. Saucers and heavies flash white just before
   they attack.
 
 THE RED FIGHTERS
