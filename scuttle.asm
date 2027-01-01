@@ -224,14 +224,8 @@ scgo    cmp #1
         lda #15
         jmp sfx2
 scboom  lda scXl
-        sta blxl+1
         ldy scXh
-        sty blxh+1
-        jsr rubgo
-        lda #1
-        sta blT+1
-        lda #2
-        jsr sfx1
+        jsr boomat
 scoff   lda #0
         sta scS
 scy     rts

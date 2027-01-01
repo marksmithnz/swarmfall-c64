@@ -51,7 +51,7 @@ ping    lda #6                  ; he has hit a shield: X = the pod
         rol rbdy+1
         dey
         bne -
-        lda #SPR_TRACER         ; draw it
+        lda #BOLTPIC         ; draw it
         jsr drawin
         pla
         sta trdy
@@ -60,6 +60,7 @@ ping    lda #6                  ; he has hit a shield: X = the pod
         lda #BOLTT
         sta rbT
 pret    rts
+BOLTPIC = SPR_ALIEN+6           ; (she puts these pictures back when she goes)
 BOLTT   = 16                    ; (goes with the four shifts above: 8 needs three, 32 needs five)
 rbT     !byte 0                 ; a shot on its way back: frames to go,
 rbx     !byte 0,0,0             ; place (in 256ths of a dot)
@@ -103,7 +104,7 @@ boltstep                        ; once a frame
         stx apxh+JETS
         lda #7
         sta apcol+JETS
-        lda #SPR_TRACER
+        lda #BOLTPIC
         sta apic+JETS
         rts
 +       adc #9                  ; below that they are not to be had: the one of his own shot
@@ -121,7 +122,7 @@ boltstep                        ; once a frame
         sta trdy
         lda #2
         sta trT
-        lda #SPR_TRACER
+        lda #BOLTPIC
         sta trsp
 boltoff lda #$ff
         sta key+JETS
@@ -130,14 +131,5 @@ bolthit jsr boltoff
         lda rbx+1               ; sparks
         ldy rbx+2
         jsr rubgo
-        lda safe                ; is he still there, and not in the middle of a dive?
-        bne +
-        lda plx_lo
-        sec
-        sbc rbx+1
-        clc
-        adc #13
-        cmp #27
-        bcs +
-        jmp hurt
-+       rts
+        lda rbx+1               ; is he still there?
+        jmp nearhit

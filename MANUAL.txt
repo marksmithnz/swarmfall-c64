@@ -95,6 +95,14 @@ THE BOMBER
   you have shot it down. That takes four hits and is worth 500.
   BOMBWAVE in bomber.asm sets the first wave.
 
+THE KAMIKAZE
+------------
+  From wave 6, and more of them in later waves. It hangs over him and works itself up. When it
+  screams, move: a moment later it dives at the place where he is. Run, roll, or shoot it
+  first. That takes three hits and is worth 250.
+  It waits for its scream, as the voice has to work out a line before it can say it.
+  KAMWAVE in kamikaze.asm sets the first wave.
+
 THE MOTHERSHIP
   She comes at wave 10, 15, 20 and every fifth wave after that, with 3, then 5, then 7
   weapon pods. The round ones charge and fire beams like the red ships; the green ones drop
@@ -136,6 +144,7 @@ CHANGING IT
   smart.asm      the smart bomb
   scuttle.asm    the scuttlers
   bomber.asm     the bomber
+  kamikaze.asm   the kamikaze
   bounce.asm     shots that bounce off the mothership's shields
   panel.asm      the score panel in the bottom border
   rubble.asm, street.asm  the flying bits and other things on the street

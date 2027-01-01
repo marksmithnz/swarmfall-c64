@@ -104,10 +104,15 @@ losehit lda cheat
         bcs -
         sta saycheat            ; (0 now and then: then they did not)
         rts
-setneed lda saycheat            ; run_wave: X = what should be ready to say. Or this, instead
+setneed lda saydie              ; run_wave: X = what should be ready to say. Or this, instead
         beq +
+        dec saydie
+        ldx #DIE
+        bne ++
++       lda saycheat
+        beq ++
         ldx #CHEATING
-+       stx spneed
+++      stx spneed
         rts
 canspeak                        ; minus if what is ready is a taunt, or this
         lda spwas

@@ -1230,7 +1230,7 @@ hexlo   and #15
         ora #48
         rts
 
-add_score                       ; X = 0 scout 1 fighter 2 heavy 3 bomb 4 bomber
+add_score                       ; X = 0 scout 1 fighter 2 heavy 3 bomb 4 bomber 5 kamikaze
         lda mode
         cmp #1
         bne ++
@@ -1275,8 +1275,8 @@ newhi   stx newbest             ; (rather: not 0)
         bpl -
 +       jsr hud
 ++      rts
-pts_lo  !byte $00,$50,$00,$25,$00
-pts_hi  !byte $01,$01,$03,$00,$05
+pts_lo  !byte $00,$50,$00,$25,$00,$50
+pts_hi  !byte $01,$01,$03,$00,$05,$02
 
 ; ============================================================================
 ;  The man
@@ -1814,7 +1814,7 @@ bign    dex
 ; It takes turns with two sprites, so as not to draw in the one on show. This is Bresenham's
 ; method, from the middle outwards, two dots at a time: a step along whichever way is longer,
 ; and one along the other whenever enough has been saved up for it.
-ZAP     = SPR_TRACER+1          ; (an even number)
+ZAP     = SPR_TRACER            ; (an even number)
 zxa     = shp                   ; the dot ahead, and the one behind
 zxb     = shp+1
 zya     = bgp
@@ -2173,8 +2173,8 @@ aactive lda aflash,x
         dec aflash,x
 +       lda atype,x
         cmp #3
-        bne +
-        jmp bomber
+        bcc +
+        jmp bomber              ; (or kamikaze)
 +
         lda bT                  ; charging or firing?
         beq +
@@ -2300,11 +2300,7 @@ glowcol !byte 10,2,7,1
         sta t0
         lda t1
         sbc axh,x
-        !for .n,1,4 {
-        cmp #$80
-        ror
-        ror t0
-        }
+        jsr sixteenth
         sta avxh,x
         lda t0
         sta avxl,x
@@ -2333,11 +2329,7 @@ glowcol !byte 10,2,7,1
         sta t0
         lda t1
         sbc ayh,x
-        !for .n,1,4 {
-        cmp #$80
-        ror
-        ror t0
-        }
+        jsr sixteenth
         sta t1
         bmi ++
         bne +
@@ -2406,6 +2398,14 @@ anext   dex
         bmi +
         jmp aloop
 +       rts
+
+sixteenth                       ; A,t0 / 16
+        !for .n,1,4 {
+        cmp #$80
+        ror
+        ror t0
+        }
+        rts
 
 sinof   cpy #128                ; t3,t4 = 44 sin Y, from half a wave
         tya
@@ -2488,7 +2488,7 @@ spawn   lda #1                  ; X = slot
         rts
 hvy     !byte 0,0,0,2,2,3,3,4   ; out of 16, by wave
 fgt     !byte 0,4,6,7,8,9,9,10
-hps     !byte 1,1,3,4
+hps     !byte 1,1,3,4,3
 spda    !byte 4,-8,4            ; swirl speeds by type
 spdb    !byte 8,4,-4
 spdc    !byte -4,12,8
@@ -3965,10 +3965,14 @@ irqsplit
         lda #$01                ; no speech samples from here until the sky turns purple
         sta $dd0d
 ; ---- sprites 2-7 become the man and the ground explosions
-        !for .n,2,7 {           ; heights first: the gun is needed soonest
-        lda fsy+.n
-        sta $d001+.n*2
-        }
+        ldx #5                  ; heights first: the gun is needed soonest
+        ldy #10
+-       lda fsy+2,x
+        sta $d005,y
+        dey
+        dey
+        dex
+        bpl -
         lda topen
         and #3
         ora fsen
@@ -4599,7 +4603,7 @@ cityrhi !byte 0
 CODE_END
 TG1
 TN1 = WORLD-TG1
-!if * > WORLD { !error "code too long" }
+!if * > WORLD { !error "code too long: ",*-WORLD }
 
 *=WORLD
         !bin "build/world.bin",1024
@@ -4897,9 +4901,10 @@ nrow    !fill 56,0              ; near buildings in this row
 midl    !fill 17,0              ; the middle patterns in it
 !source "build/sayings.inc"
 !source "street.asm"
+!source "kamikaze.asm"
 TG4
 TN4 = VOICE-TG4
-!if * > VOICE { !error "city builder too long" }
+!if * > VOICE { !error "city builder too long: ",* }
 *=VOICE
 !source "build/tables2.inc"
 !source "speech/speech.asm"
@@ -5143,7 +5148,7 @@ showbeam                        ; Y = bank. Sprite 1 for this frame
         rts
 TG5
 TN5 = CITYA-TG5
-!if 350+75+72+MISCN+672+154+320+120+TN1/2*2+TN2+TN3+TN4/2*2+TN5+16*24 < TROOM { !error "not enough room for the title" }
+!if 350+75+72+MISCN+672+154+320+120+TN1/2*2+TN2+TN3+TN4/2*2+TN5+16*24 < TROOM { !error "not enough room for the title: ",350+75+72+MISCN+672+154+320+120+TN1/2*2+TN2+TN3+TN4/2*2+TN5+16*24 }
 !if * > CITYA { !error "program too long" }
 *=CITYA
 ; ---- setting up, done once

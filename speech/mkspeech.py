@@ -28,7 +28,8 @@ INSULTS=[
 ]
 LAUGH=("muhahahaha","M 'UW HH 'AA HH 'AA")   # the last HH and what follows it go round and round
 SCREAM=("aaarrrghhhh!","'AA 'AA 'AA 'AA 'AA 'AA 'ER 'ER 'ER R HH HH HH")      # the mothership's end
-ALL=TAUNTS+[CHEATING,GAMEOVER]+INSULTS+[LAUGH,SCREAM]
+DIE=("diiiieeee!!!","DC D 'AA 'AA 'AA IY 'IY 'IY 'IY 'IY")       # a kamikaze, as it dives
+ALL=TAUNTS+[CHEATING,GAMEOVER]+INSULTS+[LAUGH,SCREAM,DIE]
 used=sorted({p.strip("'") for _,s in ALL for p in s.split()})
 def write(path):
     Q=voice.Q; by=lambda l,v:l.ljust(8)+'!byte '+','.join(map(str,v))+'\n'
@@ -39,7 +40,7 @@ def write(path):
     with open(path.replace('voice.inc','sayings.inc'),'w') as f:
         for i,(t,s) in enumerate(ALL): f.write(by('say%d'%i,[used.index(p.strip("'"))|(128 if "'" in p else 0) for p in s.split()]+[255]))
         f.write('saylo   !byte '+','.join('<say%d'%i for i in range(len(ALL)))+'\nsayhi   !byte '+','.join('>say%d'%i for i in range(len(ALL)))+'\n')
-        f.write('NTAUNT = %d\nCHEATING = NTAUNT\nGAMEOVER = NTAUNT+1\nINSULT = NTAUNT+2\nNINSULT = %d\nLAUGH = INSULT+NINSULT\nSCREAM = LAUGH+1\nPHHH = %d\n'%(len(TAUNTS),len(INSULTS),used.index('HH')))
+        f.write('NTAUNT = %d\nCHEATING = NTAUNT\nGAMEOVER = NTAUNT+1\nINSULT = NTAUNT+2\nNINSULT = %d\nLAUGH = INSULT+NINSULT\nSCREAM = LAUGH+1\nDIE = SCREAM+1\nPHHH = %d\n'%(len(TAUNTS),len(INSULTS),used.index('HH')))
     with open(path.replace('voice.inc','tables2.inc'),'w') as f:
         f.write(by('sinhi',[s<<4 for s in voice.S256])); f.write(by('multab',[v&255 for r in voice.MUL for v in r]))
     with open(path.replace('voice.inc','clip.inc'),'w') as f: f.write(by('cliptab',[voice.clip(v-256*(v>127)) for v in range(256)])+''.join(by('phf%d'%(k+1),[Q[n][k] for n in used]) for k in range(3))+by('pha12',[Q[n][3]|Q[n][4]<<4 for n in used])+by('pha3n',[Q[n][5]|Q[n][6]<<4 for n in used]))

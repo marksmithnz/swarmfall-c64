@@ -12,7 +12,7 @@
 - The mothership's end: she shakes, breaks up and sinks, then a flash and a shockwave of colour out to the edges
 - A cheat: type CHEATER on the title
 - Recoil; and in the mothership's fight shielded pods, shots that bounce back, and earthquakes
+- The kamikaze, from wave 6, and its scream
 
 ## To do
-- New alien types for later waves
 - **Tidy the memory layout** when nothing is growing any more: related things together in blocks, and a memory map in the docs

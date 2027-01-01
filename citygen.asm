@@ -304,18 +304,25 @@ cbehind lda cgc                 ; middle layer: 4 * column + 2 * block. Far: + 1
         bne +
         jmp cblast
 +
-        !for .n,0,3 {
-        ldx cpm
-        !if .n = 0 { lda FARMID+2,x }
-        !if .n = 1 | .n = 2 { lda FARMID+1,x }
-        !if .n = 3 {
-cblast  ldx cpm
+        lda #3                  ; four characters: 3, 2, 1, 0
+        bne +
+cblast  lda #0                  ; (or the last alone)
++       sta cbk+1
+cbk     lda #0
+        clc
+        adc #1
+        lsr
+        clc
+        adc cpm
+        tax
         lda FARMID,x
-        }
         and #$f0
         sta ct
-        ldx cpf
-        lda FARMID+3-.n,x
+        lda cbk+1
+        clc
+        adc cpf
+        tax
+        lda FARMID,x
         and #$0f
         ora ct
         tax
@@ -324,7 +331,8 @@ cblast  ldx cpm
         jsr citychar
 +       sta (cdst),y
         iny
-        }
+        dec cbk+1
+        bpl cbk
 cbnext  tya
         clc
         adc cdst

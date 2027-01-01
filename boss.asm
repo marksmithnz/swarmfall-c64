@@ -12,7 +12,7 @@ ENTER   = 4                     ; frames for each step down
 SAVW    = $a000                 ; what is under it all, put back afterwards
 SAVC    = $a680
 SAVS    = $a700
-SAVR    = $a880
+SAVR    = $a8c0
 BM      = $a900                 ; the whole ship: characters, colours
 BC      = $ab40
 SNAP    = $aea8                 ; the city as it stands
@@ -76,7 +76,7 @@ cpleft  !byte <WORLD,<(WORLD+256),<(WORLD+512),<(WORLD+768),<(CHARSET+BCH*8),<SP
 cplefth !byte >WORLD,>(WORLD+256),>(WORLD+512),>(WORLD+768),>(CHARSET+BCH*8),>SPA,>(SPA+256),>rowstars,>(SCREEN+680),>(SCREEN+820),>pics,>(pics+256)
 cpright !byte <SAVW,<(SAVW+256),<(SAVW+512),<(SAVW+768),<SAVC,<SAVS,<(SAVS+256),<SAVR,<SNAP,<(SNAP+140),<SPA,<(SPA+256)
 cprighth !byte >SAVW,>(SAVW+256),>(SAVW+512),>(SAVW+768),>SAVC,>SAVS,>(SAVS+256),>SAVR,>SNAP,>(SNAP+140),>SPA,>(SPA+256)
-cplen   !byte 0,0,0,0,104,0,128,16,140,140,0,128
+cplen   !byte 0,0,0,0,104,0,192,16,140,140,0,128
 
 binit   ldx #0                  ; save what we are about to change, and bring in the pictures
         ldy #0

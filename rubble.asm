@@ -11,7 +11,7 @@
 NBITS   = 8
 GRAVITY = 12
 RUBLIFE = 60
-RUB     = SPR_TRACER+3          ; (an even number)
+RUB     = SPR_TRACER+2          ; (an even number)
 !addr {
 rT      = $034e                 ; 0, or its age
 rXl     = $034f                 ; left edge of its sprite

@@ -92,13 +92,13 @@ shake   jsr random              ; up and down, and from side to side. (Not by an
 debris  jsr random              ; something comes down on the street
         and #1
         tay
-        sty blxh+1
         jsr random
         cpy #1
         bcc +
         and #63
 +       ora #24
-        sta blxl+1
+boomat  sta blxl+1              ; an explosion on the street at A,Y. Keeps X
+        sty blxh+1
         jsr rubgo
         lda #1
         sta blT+1

@@ -13,6 +13,8 @@ isbomber                        ; spawn asks: A = the type it had in mind. Keeps
         ldy wave
         cpy #BOMBWAVE
         bcc ++
+        jsr iskamik
+        bcs ++
         ldy toSpawn
         cpy #6
         beq +
@@ -26,7 +28,9 @@ isbomber                        ; spawn asks: A = the type it had in mind. Keeps
         lda #3
 ++      rts
 
-bomber  inc angA,x
+bomber  beq +                   ; (type 3: Z is set)
+        jmp kamik
++       inc angA,x
         ldy angA,x
         bpl +
         lda #0                  ; out of sight, and out of reach

@@ -59,7 +59,10 @@ for i in range(25):
     a=math.radians(i*7.5); ca,sa=math.cos(a),-math.sin(a)
     g,ox,oy=gun(i); pair('SPR_GUN',g); gun_ox.append(ox);gun_oy.append(oy)
     muz_x.append(round(16*ca)); muz_y.append(round(16*sa))
-for t in range(5): add('SPR_TRACER',bytes(63))    # drawn as the game runs: 0 a shot on its way back, 1-2 the laser, 3-4 rubble
+# ---- the kamikaze: a dart with a grin
+KA=["o.....","oo...s","ooo.ss",".oooso",".ooooo",".skkoo",".skkso",".ooooo","..oook","..skks","..sksk","...ooo","...soo","....oo","....so",".....o",".....s"]
+add('SPR_KAMIK',mc(mirror(KA,2)))
+for t in range(4): add('SPR_TRACER',bytes(63))    # drawn as the game runs: 0-1 the laser, 2-3 rubble
 # ---- scuttler: falling, opening up, and two of running
 SC=["....ss","...soo","..sook","..sook","..sooo","..kkkk","..sooo","..sooo","...soo","....ss",".....k",".....k"]
 add('SPR_SCUT',mc(mirror(SC,9)))
@@ -142,7 +145,7 @@ _r=plane(); _l=[r[::-1] for r in _r]
 _drop=["....kkkk....","..kkookkoo..",".kkooookkoo.",".kkooookkoo.","kkoookkoookk","k..k.kk.k..k",".s........s.","..s......s..","..s......s..","...s....s...",
  "...oooooo...","..okkkkkko..","..okooooko..","..okooooko..","..okokkoko..","..okokkoko..","..okooooko..","...okooko...","....okko....",".....oo....."]
 HOLES=[32,34,58,60,169,177,181]
-for h,a in ((32,20),(34,22),(58,46),(60,48),(169,145),(177,175),(181,179)): assert sprites[h]==sprites[a],h
+for h,a in ((32,20),(34,22),(58,46),(60,48),(169,146),(177,175),(181,179)): assert sprites[h]==sprites[a],h
 for h,pic in zip(HOLES,[mc([r[i:i+12] for r in w]) for w in (_r,_l) for i in (0,12,24)]+[mc(_drop)]): sprites[h]=bytes(pic)+b'\0'
 open('build/sprites.bin','wb').write(b''.join(sprites))
 _bomb=["............","............","....ss......","..s.oos.s...","..sooooss...","...ooooo....","..kooooos...",".kkooooooss.",".koooooooss.",".koooooooss.",".ooooooosss.",".ooooooosss.","..ooooosss..","..ooosssss..","...osssss...","....osss....",".....ss....."]
@@ -272,7 +275,10 @@ with open('build/scroll.inc','w') as f:
     for r in range(7):
         if r==0: f.write('scroll_cityA                    ; X = camera position / 2. Rows 17-20\n')
         if r==4: p('rts'); f.write('scroll_cityB                    ; rows 21-23\n')
-        if r==0: p('txa','jsr rowzk')
+        if r==0:                                            # (this one has its characters close together: three at a time)
+            p('stx sczx+1','txa','jsr rowzk','tya','clc','adc #48','tax','ldy #12')
+            for k in range(3): f.write('sczk    ' if k==0 else '        '); f.write(f'lda ROW0+{52*k},x\n'); p(f'sta SCREEN+{17*40+13*k},y')
+            p('dex','dex','dex','dex','dey','bpl sczk'); f.write('sczx    ldx #0\n'); continue
         for c in range(39): p(f'lda '+(f'ROW0+{4*c},y' if r==0 else f'CITYA+{((r-1)*39+c)*65},x' if r<4 else f'CITYB+{((r-4)*39+c)*65},x'),f'sta SCREEN+{(17+r)*40+c}')
     p('rts')
     f.write('scroll_road                     ; X = first column\n')
