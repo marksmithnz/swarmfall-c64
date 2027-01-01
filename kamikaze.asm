@@ -1,8 +1,8 @@
 ; ============================================================================
 ;  The kamikaze, from wave 6: one, then one more in each wave after that. It comes down, hangs over
 ;  him and works itself up. That is when its scream is being made (see speech.asm), so it waits for
-;  that: when it is ready it screams, stops dead, and dives at the place where he is.
-;  It is alien type 4. angA: 0-127 hanging about, $80 up diving.
+; that, however long it takes: when it is ready it screams, stops dead, and dives at the place where he is.
+;  It is alien type 4. angA: 0-30 hanging about, $80 up diving.
 ; ============================================================================
 KAMWAVE = 6
 saydie  !byte 0                 ; it would like to scream
@@ -33,6 +33,8 @@ iskamik ldy wave                ; isbomber asks. Carry set: yes, and A = 4. Keep
 kamik   ldy #0                  ; Y,A = speed across
         lda angA,x
         bmi kdive
+        cmp #30
+        bcs +
         lda tick
         lsr
         bcs +
@@ -62,8 +64,6 @@ kamik   ldy #0                  ; Y,A = speed across
         lda angA,x
         cmp #30
         bcc kpic
-        cmp #126                ; it has waited long enough: no scream, then
-        bcs +
         lda alive               ; (the voice is hard work: not with a sky full)
         cmp #7
         bcs kpic
@@ -73,10 +73,10 @@ kamik   ldy #0                  ; Y,A = speed across
         lda spst
         cmp #2
         bne kpic
-+       lda #$80
+        lda #$80
         sta angA,x
         stx xsave
-        jsr speak               ; (or a taunt, if one was ready instead)
+        jsr speak
         lda #16
         jsr sfx2
         ldx xsave
